@@ -37,12 +37,19 @@ export const totpSecrets = authSchema.table("totp_secrets", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-/** ADR-010: Device identity, separate from the account. */
 export const devices = authSchema.table("devices", {
   id: text("id").primaryKey(),
   accountId: text("account_id").notNull(),
   signingPubkey: text("signing_pubkey").notNull(),
   encryptionPubkey: text("encryption_pubkey").notNull(),
   status: text("status").notNull().default("active"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const deviceChallenges = authSchema.table("device_challenges", {
+  id: text("id").primaryKey(),
+  deviceId: text("device_id").notNull(),
+  nonce: text("nonce").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

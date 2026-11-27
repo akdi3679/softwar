@@ -4,7 +4,7 @@ import { z } from "zod";
 import { eq , and, gt   } from "drizzle-orm";
 import { db } from "../../db/index.js";
 import { appendAudit, nowZ } from "../../audit/chain.js";
-import { accounts, accountContacts, sessions, devices } from "./schema.js";
+import { accounts, accountContacts, sessions, totpSecrets, devices, deviceChallenges } from "./schema.js";
 import { hashPassword, verifyPassword, MIN_PASSWORD_LENGTH } from "./password.js";
 import { enrollMfa } from "./mfa.js";
 
@@ -160,5 +160,97 @@ authRouter.post("/devices/register", requireAccount, async (c) => {
 });
 
 
+
+
+
+// --- Device Challenge & Verify (ADR-010) ---
+
+authRouter.post("/devices/:id/challenge", async (c) => {
+  const deviceId = c.req.param("id");
+  
+  // Verify device exists
+  const [device] = await db.select().from(devices).where(eq(devices.id, deviceId)).limit(1);
+  if (!device) {
+    return c.json({ error: "NotFoundError", detail: "device not found" }, 404);
+  }
+
+  // Generate a cryptographically secure random nonce (32 bytes)
+  const nonceBytes = randomBytes(32);
+  const nonce = nonceBytes.toString("base64url");
+  const challengeId = randomUUID();
+  const expiresAt = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes
+
+  await db.insert(deviceChallenges).values({
+    id: challengeId,
+    deviceId,
+    nonce,
+    expiresAt,
+  });
+
+  return c.json({ challenge_id: challengeId, nonce }, 200);
+});
+
+authRouter.post("/devices/:id/verify", async (c) => {
+  const deviceId = c.req.param("id");
+  const body = await c.req.json().catch(() => null);
+  const parsed = z.object({
+    challenge_id: z.string().min(1),
+    nonce: z.string().min(1),
+    signature: z.string().min(1), // base64url Ed25519 signature of the nonce
+  }).safeParse(body);
+
+  if (!parsed.success) {
+    return c.json({ error: "ValidationError", detail: parsed.error.issues }, 400);
+  }
+
+  // 1. Fetch device and its public key
+  const [device] = await db.select().from(devices).where(eq(devices.id, deviceId)).limit(1);
+  if (!device) {
+    return c.json({ error: "NotFoundError", detail: "device not found" }, 404);
+  }
+
+  // 2. Fetch and validate the challenge
+  const [challenge] = await db.select().from(deviceChallenges).where(eq(deviceChallenges.id, parsed.data.challenge_id)).limit(1);
+  if (!challenge || challenge.deviceId !== deviceId) {
+    return c.json({ error: "AuthorizationError", detail: "invalid challenge" }, 401);
+  }
+  if (challenge.expiresAt < new Date()) {
+    await db.delete(deviceChallenges).where(eq(deviceChallenges.id, challenge.id));
+    return c.json({ error: "AuthorizationError", detail: "challenge expired" }, 401);
+  }
+  if (challenge.nonce !== parsed.data.nonce) {
+    return c.json({ error: "AuthorizationError", detail: "nonce mismatch" }, 401);
+  }
+
+  // 3. Verify the Ed25519 signature
+  try {
+    const { verify } = await import("node:crypto"); // Use Node's native crypto for Ed25519
+    const pubKeyObj = { key: device.signingPubkey, format: "pem", type: "spki" } as const;
+    const sigBuffer = Buffer.from(parsed.data.signature, "base64url");
+    const nonceBuffer = Buffer.from(parsed.data.nonce, "base64url");
+
+    const isValid = verify(
+      null, // algorithm is inferred from the key
+      nonceBuffer,
+      pubKeyObj,
+      sigBuffer
+    );
+
+    if (!isValid) {
+      return c.json({ error: "AuthorizationError", detail: "invalid signature" }, 401);
+      }
+
+    // 4. Success: Invalidate the challenge and mark device as verified (optional, or just return success)
+    await db.delete(deviceChallenges).where(eq(deviceChallenges.id, challenge.id));
+
+    return c.json({ 
+      verified: true, 
+      message: "Device successfully authenticated" 
+    }, 200);
+
+  } catch (err) {
+    return c.json({ error: "AuthorizationError", detail: "signature verification failed" }, 401);
+ a  }
+});
 
 
