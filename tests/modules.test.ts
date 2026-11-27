@@ -1,4 +1,5 @@
-﻿import { describe, expect, it, afterAll } from "vitest";
+﻿
+import { describe, expect, it, afterAll } from "vitest";
 import { createApp } from "../src/app.js";
 import { db, pool } from "../src/db/index.js";
 import { modules, moduleVersions } from "../src/packages/modules/schema.js";
@@ -14,7 +15,7 @@ describe("Module Catalog GETs (P2.8)", () => {
   let testVersion: string;
 
   it("should list active modules", async () => {
-    testModuleId = "food-lab";
+    testModuleId = `food-lab-${randomUUID()}`;
     testVersion = "1.0.0";
     
     await db.insert(modules).values({
@@ -29,7 +30,7 @@ describe("Module Catalog GETs (P2.8)", () => {
       moduleId: testModuleId,
       version: testVersion,
       apiVersion: 1,
-      manifest: { module: { module_id: "food-lab" }, binding: {} },
+      manifest: { module: { module_id: testModuleId }, binding: {} },
       packageBlobId: "blob-123",
       state: "active",
     });
@@ -37,8 +38,10 @@ describe("Module Catalog GETs (P2.8)", () => {
     const res = await app.request("/v1/modules");
     expect(res.status).toBe(200);
     const data = await res.json();
-    expect(data).toHaveLength(1);
-    expect(data[0].module_id).toBe("food-lab");
+    expect(data.length).toBeGreaterThanOrEqual(1);
+    const created = data.find((m: any) => m.module_id === testModuleId);
+    expect(created).toBeDefined();
+    expect(created.name).toBe("Food Lab");
   }, 30000);
 
   it("should list versions for a specific module", async () => {
@@ -54,14 +57,14 @@ describe("Module Catalog GETs (P2.8)", () => {
     const res = await app.request(`/v1/modules/${testModuleId}/versions/${testVersion}/manifest`);
     expect(res.status).toBe(200);
     const data = await res.json();
-    expect(data.module.module_id).toBe("food-lab");
+    expect(data.module.module_id).toBe(testModuleId);
   }, 30000);
 
   it("should get package metadata for a specific version", async () => {
     const res = await app.request(`/v1/modules/${testModuleId}/versions/${testVersion}/package`);
     expect(res.status).toBe(200);
     const data = await res.json();
-    expect(data.module_id).toBe("food-lab");
+    expect(data.module_id).toBe(testModuleId);
     expect(data.version).toBe("1.0.0");
     expect(data.package_blob_id).toBe("blob-123");
   }, 30000);
