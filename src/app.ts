@@ -5,6 +5,7 @@ import { projectsRouter } from "./packages/projects/index.js";
 import { billingRouter, seedPlansIfEmpty } from "./packages/billing/index.js";
 import { backupsRouter } from "./packages/backups/index.js";
 import { modulesRouter } from "./packages/modules/index.js";
+import { recoveryRouter } from "./packages/recovery/index.js";
 
 export async function createApp() {
   await seedPlansIfEmpty();
@@ -27,6 +28,7 @@ export async function createApp() {
   app.route("/v1", billingRouter);
   app.route("/v1", backupsRouter);
   app.route("/v1", modulesRouter);
+  app.route("/v1", recoveryRouter);
 
   app.all("/ops/*", (c) => c.json({ error: "not_found" }, 404));
 
