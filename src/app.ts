@@ -1,11 +1,15 @@
 // src/app.ts
 import { Hono } from "hono";
 import { pool } from "./db/index.js";
+import { authRouter } from "./packages/auth/index.js";
+import { projectsRouter } from "./packages/projects/index.js";
 
 export function createApp() {
   const app = new Hono();
 
   app.get("/health", (c) => c.json({ ok: true, service: "platform-cloud" }));
+app.route("/v1", authRouter);
+app.route("/v1", projectsRouter);
 
   app.get("/health/deep", async (c) => {
     try {

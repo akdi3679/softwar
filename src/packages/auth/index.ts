@@ -1,0 +1,116 @@
+﻿import { Hono } from "hono";
+import { randomUUID, randomBytes } from "node:crypto";
+import { z } from "zod";
+import { eq } from "drizzle-orm";
+import { db } from "../../db/index.js";
+import { appendAudit, nowZ } from "../../audit/chain.js";
+import { accounts, accountContacts, sessions } from "./schema.js";
+import { hashPassword, verifyPassword, MIN_PASSWORD_LENGTH } from "./password.js";
+import { enrollMfa } from "./mfa.js";
+
+const CreateAccount = z.object({
+  email: z.string().email().max(254),
+  password: z.string().min(MIN_PASSWORD_LENGTH).max(256),
+});
+
+const Login = z.object({
+  email: z.string().email(),
+  password: z.string(),
+});
+
+export const authRouter = new Hono();
+
+authRouter.post("/accounts", async (c) => {
+  const body = await c.req.json().catch(() => null);
+  const parsed = CreateAccount.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ error: "ValidationError", detail: parsed.error.issues }, 400);
+  }
+  const { email, password } = parsed.data;
+  const id = randomUUID();
+  const passwordHash = await hashPassword(password);
+  const now = nowZ();
+
+  try {
+    await db.transaction(async (tx) => {
+      await tx.insert(accounts).values({ id, email, passwordHash, mfaEnrolled: false });
+      await tx.insert(accountContacts).values({
+        id: randomUUID(),
+        accountId: id,
+        kind: "email",
+        value: email,
+        isSignup: true,
+      });
+      await appendAudit(tx, {
+        event_sequence: null,
+        entity_type: "account",
+        entity_id: id,
+        action: "create",
+        actor_id: `account:${id}`,
+        payload: { email },
+        created_at: now,
+      });
+    });
+  } catch (e: any) {
+    const pgCode = e?.cause?.code ?? e?.code;
+    if (String(pgCode) === "23505") {
+      return c.json({ error: "ConflictError", detail: "email already registered" }, 409);
+    }
+    throw e;
+  }
+
+  return c.json({ account_id: id, email, mfa_enrolled: false }, 201);
+});
+
+authRouter.post("/accounts/mfa/enroll", async (c) => {
+  const body = await c.req.json().catch(() => null);
+  const parsed = z.object({ account_id: z.string().min(1) }).safeParse(body);
+  if (!parsed.success) {
+    return c.json({ error: "ValidationError", detail: parsed.error.issues }, 400);
+  }
+  const accountId = parsed.data.account_id;
+
+  const account = await db.query.accounts.findFirst({ where: eq(accounts.id, accountId) });
+  if (!account) return c.json({ error: "NotFoundError", detail: "no such account" }, 404);
+
+  const secret = await enrollMfa(accountId);
+  return c.json({
+    secret,
+    qrUri: `otpauth://totp/FoodLab:${account.email}?secret=${secret}&issuer=FoodLab`,
+    mfa_enrolled: true,
+  }, 201);
+});
+
+authRouter.post("/sessions", async (c) => {
+  const body = await c.req.json().catch(() => null);
+  const parsed = Login.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ error: "ValidationError", detail: parsed.error.issues }, 400);
+  }
+  const { email, password } = parsed.data;
+
+  const account = await db.query.accounts.findFirst({ where: eq(accounts.email, email) });
+  if (!account) return c.json({ error: "AuthorizationError" }, 401);
+
+  const valid = await verifyPassword(account.passwordHash, password);
+  if (!valid) return c.json({ error: "AuthorizationError" }, 401);
+
+  // ADR-010: no password-only accounts allowed.
+  if (!account.mfaEnrolled) {
+    return c.json({ error: "AuthorizationError", detail: "MFA not enrolled" }, 401);
+  }
+
+  const sessionId = randomUUID();
+  const token = randomBytes(32).toString("base64url");
+  const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days
+
+  await db.insert(sessions).values({
+    id: sessionId,
+    accountId: account.id,
+    deviceId: "pending",
+    token,
+    expiresAt,
+  });
+
+  return c.json({ session_id: sessionId, token, expires_at: expiresAt.toISOString() }, 201);
+});
