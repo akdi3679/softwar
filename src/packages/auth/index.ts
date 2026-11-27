@@ -4,7 +4,7 @@ import { z } from "zod";
 import { eq , and, gt   } from "drizzle-orm";
 import { db } from "../../db/index.js";
 import { appendAudit, nowZ } from "../../audit/chain.js";
-import { accounts, accountContacts, sessions } from "./schema.js";
+import { accounts, accountContacts, sessions, devices } from "./schema.js";
 import { hashPassword, verifyPassword, MIN_PASSWORD_LENGTH } from "./password.js";
 import { enrollMfa } from "./mfa.js";
 
@@ -135,3 +135,30 @@ export const requireAccount: MiddlewareHandler = async (c, next) => {
   c.set("accountId", s.accountId);
   await next();
 };
+
+authRouter.post("/devices/register", requireAccount, async (c) => {
+  const accountId = c.get("accountId") as string;
+  const body = await c.req.json().catch(() => null);
+  const parsed = z.object({
+    signing_pubkey: z.string().min(1),
+    encryption_pubkey: z.string().min(1),
+  }).safeParse(body);
+
+  if (!parsed.success) {
+    return c.json({ error: "ValidationError", detail: parsed.error.issues }, 400);
+  }
+
+  const deviceId = randomUUID();
+  await db.insert(devices).values({
+    id: deviceId,
+    accountId,
+    signingPubkey: parsed.data.signing_pubkey,
+    encryptionPubkey: parsed.data.encryption_pubkey,
+  });
+
+  return c.json({ device_id: deviceId }, 201);
+});
+
+
+
+

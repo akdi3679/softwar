@@ -1,8 +1,7 @@
-import { boolean, pgSchema, text, timestamp } from "drizzle-orm/pg-core";
+﻿import { pgSchema, text, timestamp, boolean } from "drizzle-orm/pg-core";
 
 export const authSchema = pgSchema("auth");
 
-/** ADR-010. Password is Argon2id >= 64 MB. Second factor is mandatory. */
 export const accounts = authSchema.table("accounts", {
   id: text("id").primaryKey(),
   email: text("email").notNull().unique(),
@@ -11,26 +10,17 @@ export const accounts = authSchema.table("accounts", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
-/**
- * ADR-010 account contacts. The signup email is PERMANENT — it can never be
- * removed or replaced, including by support. Extra contacts take effect only
- * after a 7-day cooling-off; recovery alerts go to every active or
- * pending-removal contact.
- */
+
 export const accountContacts = authSchema.table("account_contacts", {
   id: text("id").primaryKey(),
   accountId: text("account_id").notNull(),
-  kind: text("kind").notNull(),              // 'email' | 'phone'
+  kind: text("kind").notNull(),
   value: text("value").notNull(),
   isSignup: boolean("is_signup").notNull().default(false),
   verifiedAt: timestamp("verified_at", { withTimezone: true }),
-  /** Null = active. Set = the change takes effect at this instant. */
   pendingChangeAt: timestamp("pending_change_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
-
-
-
 
 export const sessions = authSchema.table("sessions", {
   id: text("id").primaryKey(),
@@ -43,6 +33,16 @@ export const sessions = authSchema.table("sessions", {
 
 export const totpSecrets = authSchema.table("totp_secrets", {
   accountId: text("account_id").primaryKey(),
-  secret: text("secret").notNull(), // base32-encoded
+  secret: text("secret").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** ADR-010: Device identity, separate from the account. */
+export const devices = authSchema.table("devices", {
+  id: text("id").primaryKey(),
+  accountId: text("account_id").notNull(),
+  signingPubkey: text("signing_pubkey").notNull(),
+  encryptionPubkey: text("encryption_pubkey").notNull(),
+  status: text("status").notNull().default("active"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

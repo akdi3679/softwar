@@ -1,4 +1,4 @@
-import { describe, expect, it, afterAll } from "vitest";
+﻿import { describe, expect, it, afterAll } from "vitest";
 import { createApp } from "../src/app.js";
 import { db, pool } from "../src/db/index.js";
 import { projects } from "../src/packages/projects/schema.js";
@@ -29,7 +29,7 @@ const body = { name: "Lab One", business_type: "food_lab", admin_last_name: "Smi
 
 afterAll(async () => { await pool.end(); });
 
-describe("projects + escrow (ADR-022 §2)", () => {
+describe("projects + escrow (ADR-022 Â§2)", () => {
   it("returns a 32-byte X25519 escrow PUBLIC key at registration", async () => {
     const a = await authedAccount();
     const res = await app.request("/v1/projects", { method: "POST", headers: a.headers, body: JSON.stringify(body) });
