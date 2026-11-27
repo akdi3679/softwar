@@ -1,28 +1,22 @@
-import { pgSchema, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+﻿import { pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 
-export const projectsSchema = pgSchema("projects");
-
-/**
- * ADR-022 §2: at registration Cloud generates an Escrow keypair, stores the
- * PRIVATE half in the HSM/KMS, and returns only the PUBLIC half.
- * Therefore this table holds a key HANDLE + public key, never key material.
- */
-export const projects = projectsSchema.table("projects", {
+export const projects = pgTable("projects", {
   projectId: text("project_id").primaryKey(),
   accountId: text("account_id").notNull(),
   name: text("name").notNull(),
   businessType: text("business_type").notNull(),
-  adminLastName: text("admin_last_name").notNull(),
-  state: text("state").notNull().default("active"), // active|suspended|deleted
+  adminContact: text("admin_contact").notNull(),
   escrowKeyId: text("escrow_key_id").notNull(),
-  escrowAlgorithm: text("escrow_algorithm").notNull(), // 'x25519'
-  escrowPublicKey: text("escrow_public_key").notNull(), // 64 hex chars
-  custodyMode: text("custody_mode").notNull().default("assisted"), // v1: assisted only (DEVIATIONS §2)
+  escrowAlgorithm: text("escrow_algorithm").notNull(),
+  escrowPublicKey: text("escrow_public_key").notNull(),
+  custodyMode: text("custody_mode").notNull().default("assisted"),
+  licenseState: text("license_state").notNull().default("trial"),
+  licenseExpiresAt: timestamp("license_expires_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-export const projectDevices = projectsSchema.table(
+export const projectDevices = pgTable(
   "project_devices",
   {
     id: text("id").primaryKey(),

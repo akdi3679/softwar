@@ -1,15 +1,16 @@
-// src/app.ts
-import { Hono } from "hono";
+﻿import { Hono } from "hono";
 import { pool } from "./db/index.js";
 import { authRouter } from "./packages/auth/index.js";
 import { projectsRouter } from "./packages/projects/index.js";
+import { billingRouter, seedPlansIfEmpty } from "./packages/billing/index.js";
 
-export function createApp() {
+export async function createApp() {
+  await seedPlansIfEmpty();
+
   const app = new Hono();
 
   app.get("/health", (c) => c.json({ ok: true, service: "platform-cloud" }));
-app.route("/v1", authRouter);
-app.route("/v1", projectsRouter);
+
   app.get("/health/deep", async (c) => {
     try {
       const r = await pool.query("SELECT 1 AS up");
@@ -19,7 +20,10 @@ app.route("/v1", projectsRouter);
     }
   });
 
-  // ADR-013: the public listener never routes /ops/*.
+  app.route("/v1", authRouter);
+  app.route("/v1", projectsRouter);
+  app.route("/v1", billingRouter);
+
   app.all("/ops/*", (c) => c.json({ error: "not_found" }, 404));
 
   return app;
