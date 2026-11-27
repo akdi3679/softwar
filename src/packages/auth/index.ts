@@ -58,6 +58,8 @@ authRouter.post("/accounts", async (c) => {
   try {
     await db.transaction(async (tx) => {
       await tx.insert(accounts).values({ id, email, passwordHash, mfaEnrolled: false });
+      console.log(`[NOTIFICATION] New customer signup: ${email} (account_id: ${id})`);
+
       await tx.insert(accountContacts).values({
         id: randomUUID(),
         accountId: id,
