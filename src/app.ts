@@ -3,6 +3,8 @@ import { pool } from "./db/index.js";
 import { authRouter } from "./packages/auth/index.js";
 import { projectsRouter } from "./packages/projects/index.js";
 import { billingRouter, seedPlansIfEmpty } from "./packages/billing/index.js";
+import { backupsRouter } from "./packages/backups/index.js";
+import { modulesRouter } from "./packages/modules/index.js";
 
 export async function createApp() {
   await seedPlansIfEmpty();
@@ -23,6 +25,8 @@ export async function createApp() {
   app.route("/v1", authRouter);
   app.route("/v1", projectsRouter);
   app.route("/v1", billingRouter);
+  app.route("/v1", backupsRouter);
+  app.route("/v1", modulesRouter);
 
   app.all("/ops/*", (c) => c.json({ error: "not_found" }, 404));
 

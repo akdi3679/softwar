@@ -1,7 +1,7 @@
 ﻿import { Hono } from "hono";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { db } from "../../db/index.js";
 import { requireAccount } from "../auth/index.js";
 import { generateEscrowKeypair } from "../../kms/index.js";
@@ -80,3 +80,12 @@ projectsRouter.get("/projects/:id/escrow-public-key", requireAccount, async (c) 
     custody_mode: p.custodyMode,
   });
 });
+
+// Public API for other packages (ADR-001 lock 8)
+export async function findOwnedProject(accountId: string, projectId: string) {
+  const [p] = await db.select().from(projects)
+    .where(and(eq(projects.projectId, projectId), eq(projects.accountId, accountId)))
+    .limit(1);
+  return p;
+}
+

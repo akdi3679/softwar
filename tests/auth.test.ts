@@ -95,15 +95,15 @@ describe("Auth Package (P2.2) - Integration Tests", () => {
 
     const headers = { 
       "content-type": "application/json", 
-      "authorization": `Bearer ${session.token}` 
+      "authorization": `Bearer ${session.access_token}` 
     };
 
     const res = await app.request("/v1/devices/register", {
       method: "POST",
       headers,
       body: JSON.stringify({ 
-        signing_pubkey: "ed25519_pubkey_here", 
-        encryption_pubkey: "x25519_pubkey_here" 
+        signing_pubkey: "0000000000000000000000000000000000000000000000000000000000000000", 
+        encryption_pubkey: "1111111111111111111111111111111111111111111111111111111111111111" 
       }),
     });
 
@@ -112,3 +112,5 @@ describe("Auth Package (P2.2) - Integration Tests", () => {
     expect(data.device_id).toBeDefined();
   }, 120000);
 });
+
+

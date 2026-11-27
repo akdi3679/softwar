@@ -27,6 +27,7 @@ export const sessions = authSchema.table("sessions", {
   accountId: text("account_id").notNull(),
   deviceId: text("device_id").notNull(),
   token: text("token").notNull(),
+  refreshToken: text("refresh_token"),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
@@ -53,3 +54,4 @@ export const deviceChallenges = authSchema.table("device_challenges", {
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+

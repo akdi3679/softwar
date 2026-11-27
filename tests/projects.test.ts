@@ -22,7 +22,7 @@ async function authedAccount() {
     method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({ email, password: PW }),
   }).then((r) => r.json());
-  return { app, accountId: created.account_id, headers: { "content-type": "application/json", authorization: `Bearer ${s.token}` } };
+  return { app, accountId: created.account_id, headers: { "content-type": "application/json", authorization: `Bearer ${s.access_token}` } };
 }
 
 const body = { name: "Lab One", business_type: "food_lab", admin_contact: "admin@lab.test" };
@@ -55,3 +55,4 @@ describe("projects + escrow (ADR-022 §2)", () => {
     expect(k.escrow_public_key).toBe(j.escrow_public_key);
   }, 120000);
 });
+
