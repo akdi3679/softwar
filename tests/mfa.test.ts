@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+﻿import { describe, expect, it } from "vitest";
 import { createApp } from "../src/app.js";
 
 const app = createApp();
@@ -13,7 +13,7 @@ describe("MFA enrollment (ADR-010)", () => {
       body: JSON.stringify({ email, password: "correct-horse-battery" }),
     });
     
-    const res = await app.request("/v1/sessions", {
+    const res = await app.request("/v1/accounts/sessions", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ email, password: "correct-horse-battery" }),

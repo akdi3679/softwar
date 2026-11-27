@@ -1,12 +1,14 @@
 ﻿import { Hono } from "hono";
 import { randomUUID, randomBytes } from "node:crypto";
 import { z } from "zod";
-import { eq } from "drizzle-orm";
+import { eq , and, gt   } from "drizzle-orm";
 import { db } from "../../db/index.js";
 import { appendAudit, nowZ } from "../../audit/chain.js";
 import { accounts, accountContacts, sessions } from "./schema.js";
 import { hashPassword, verifyPassword, MIN_PASSWORD_LENGTH } from "./password.js";
 import { enrollMfa } from "./mfa.js";
+
+import type { MiddlewareHandler } from "hono";
 
 const CreateAccount = z.object({
   email: z.string().email().max(254),
@@ -81,7 +83,7 @@ authRouter.post("/accounts/mfa/enroll", async (c) => {
   }, 201);
 });
 
-authRouter.post("/sessions", async (c) => {
+authRouter.post("/accounts/sessions", async (c) => {
   const body = await c.req.json().catch(() => null);
   const parsed = Login.safeParse(body);
   if (!parsed.success) {
@@ -114,3 +116,22 @@ authRouter.post("/sessions", async (c) => {
 
   return c.json({ session_id: sessionId, token, expires_at: expiresAt.toISOString() }, 201);
 });
+
+
+
+
+
+/** Cloud sessions gate Cloud API calls ONLY (ADR-010, Principle 12). */
+export const requireAccount: MiddlewareHandler = async (c, next) => {
+  const header = c.req.header("authorization") ?? "";
+  const token = header.startsWith("Bearer ") ? header.slice(7) : "";
+  if (!token) return c.json({ error: "AuthorizationError" }, 401);
+  const [s] = await db
+    .select()
+    .from(sessions)
+    .where(and(eq(sessions.token, token), gt(sessions.expiresAt, new Date())))
+    .limit(1);
+  if (!s) return c.json({ error: "AuthorizationError" }, 401);
+  c.set("accountId", s.accountId);
+  await next();
+};

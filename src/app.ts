@@ -10,7 +10,6 @@ export function createApp() {
   app.get("/health", (c) => c.json({ ok: true, service: "platform-cloud" }));
 app.route("/v1", authRouter);
 app.route("/v1", projectsRouter);
-
   app.get("/health/deep", async (c) => {
     try {
       const r = await pool.query("SELECT 1 AS up");

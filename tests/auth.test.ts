@@ -1,4 +1,4 @@
-
+﻿
 import { describe, expect, it, afterAll } from "vitest";
 import { createApp } from "../src/app.js";
 import { pool } from "../src/db/index.js";
@@ -33,7 +33,7 @@ describe("Auth Package (P2.2) - Integration Tests", () => {
       body: JSON.stringify({ email, password: testPassword }),
     });
     
-    const res = await app.request("/v1/sessions", {
+    const res = await app.request("/v1/accounts/sessions", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ email, password: testPassword }),
@@ -50,7 +50,7 @@ describe("Auth Package (P2.2) - Integration Tests", () => {
       body: JSON.stringify({ email, password: testPassword }),
     });
     
-    const res = await app.request("/v1/sessions", {
+    const res = await app.request("/v1/accounts/sessions", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ email, password: "wrongpassword" }),
@@ -75,3 +75,4 @@ describe("Auth Package (P2.2) - Integration Tests", () => {
     expect((await res.json()).error).toBe("ConflictError");
   }, 30000);
 });
+
