@@ -21,12 +21,15 @@ describe("Owner Console /ops (ADR-013)", () => {
   }, 30000);
 
   it("GET /ops/signups lists customer signups", async () => {
-    // Create a customer signup first
-    await publicApp.request("/v1/accounts", {
+    // Use a unique email to avoid conflicts with parallel tests
+    const customerEmail = `customer-${crypto.randomUUID()}@test.com`;
+    
+    const signupRes = await publicApp.request("/v1/accounts", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ email: "customer@test.com", password: "customer-password" }),
+      body: JSON.stringify({ email: customerEmail, password: "customer-password" }),
     });
+    expect(signupRes.status).toBe(201);
 
     // Login as staff
     const loginRes = await opsApp.request("/ops/auth/login", {
@@ -43,7 +46,8 @@ describe("Owner Console /ops (ADR-013)", () => {
     expect(res.status).toBe(200);
     const data = await res.json();
     expect(data.length).toBeGreaterThan(0);
-    const customer = data.find((u: any) => u.email === "customer@test.com");
+    
+    const customer = data.find((u: any) => u.email === customerEmail);
     expect(customer).toBeDefined();
   }, 30000);
 
