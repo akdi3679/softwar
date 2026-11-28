@@ -72,3 +72,46 @@ modulesRouter.get("/modules/:id/versions/:version/package", async (c) => {
     message: "Package download endpoint (MinIO integration in Phase 7)"
   });
 });
+
+// POST /v1/modules/:id/versions/:version/sign — Sign a manifest (Lock 13)
+import { signManifest } from "./signer.js";
+
+modulesRouter.post("/modules/:id/versions/:version/sign", async (c) => {
+  const moduleId = c.req.param("id");
+  const version = c.req.param("version");
+  
+  const [v] = await db.select().from(moduleVersions)
+    .where(and(
+      eq(moduleVersions.moduleId, moduleId), 
+      eq(moduleVersions.version, version), 
+      eq(moduleVersions.state, "active")
+    ))
+    .limit(1);
+    
+  if (!v) return c.json({ error: "NotFoundError", detail: "module version not found" }, 404);
+  
+  // Sign the manifest
+  const signature = await signManifest(v.manifest);
+  
+  // Update the manifest with signature metadata
+  const signedManifest = {
+    ...v.manifest,
+    signature: {
+      algorithm: signature.algorithm,
+      signature: signature.signature,
+      signed_at: signature.signedAt,
+      signer_id: signature.signerId,
+    },
+  };
+  
+  await db.update(moduleVersions)
+    .set({ manifest: signedManifest })
+    .where(eq(moduleVersions.id, v.id));
+  
+  return c.json({
+    module_id: moduleId,
+    version: v.version,
+    signature: signature,
+    message: "Manifest signed successfully (stub signer)",
+  });
+});
