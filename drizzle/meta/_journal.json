@@ -141,6 +141,13 @@
       "when": 1795815955048,
       "tag": "0019_small_jean_grey",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1795873641354,
+      "tag": "0020_workable_hellfire_club",
+      "breakpoints": true
     }
   ]
 }

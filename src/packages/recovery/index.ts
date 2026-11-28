@@ -1,12 +1,20 @@
 ﻿import { Hono } from "hono";
 import { randomUUID, randomBytes } from "node:crypto";
-import { eq, and } from "drizzle-orm";
+import { eq, and, desc } from "drizzle-orm";
 import { db } from "../../db/index.js";
 import { recoveryCases } from "./schema.js";
 import { requireAccount } from "../auth/index.js";
 import { findOwnedProject } from "../projects/index.js";
 
 export const recoveryRouter = new Hono();
+
+// Stub email sender (ADR-010: alert EVERY contact)
+async function sendRecoveryAlerts(projectId: string, contacts: string[], caseId: string) {
+  for (const contact of contacts) {
+    console.log(`[EMAIL ALERT] Recovery case ${caseId} initiated for project ${projectId}. Contact: ${contact}`);
+    // TODO: Integrate real email provider (e.g., Resend/SendGrid) in Phase 3/4
+  }
+}
 
 // POST /v1/recovery/initiate
 recoveryRouter.post("/recovery/initiate", requireAccount, async (c) => {
@@ -21,6 +29,16 @@ recoveryRouter.post("/recovery/initiate", requireAccount, async (c) => {
   const project = await findOwnedProject(accountId, projectId);
   if (!project) {
     return c.json({ error: "NotFoundError", detail: "project not found" }, 404);
+  }
+
+  // Check cooling-off period
+  const [recentCase] = await db.select().from(recoveryCases)
+    .where(eq(recoveryCases.projectId, projectId))
+    .orderBy(desc(recoveryCases.completedAt))
+    .limit(1);
+
+  if (recentCase && recentCase.cooldownUntil && new Date() < recentCase.cooldownUntil) {
+    return c.json({ error: "ConflictError", detail: "7-day cooling-off period is still active" }, 409);
   }
 
   // Check for existing active recovery case
@@ -53,6 +71,9 @@ recoveryRouter.post("/recovery/initiate", requireAccount, async (c) => {
     cancelToken,
     reason: reason || null,
   });
+
+  // Trigger alerts to all contacts
+  await sendRecoveryAlerts(projectId, alertContacts, caseId);
 
   return c.json({
     recovery_id: caseId,
@@ -89,8 +110,12 @@ recoveryRouter.post("/recovery/cancel", async (c) => {
   }
 
   await db.update(recoveryCases)
-    .set({ state: "canceled", canceledAt: new Date() })
+    .set({ 
+      state: "canceled", 
+      canceledAt: new Date(),
+      cooldownUntil: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) // 7 days cooling-off after cancel
+    })
     .where(eq(recoveryCases.id, recoveryId));
 
-  return c.json({ success: true, message: "Recovery case canceled" });
+  return c.json({ success: true, message: "Recovery case canceled. 7-day cooling-off period started." });
 });

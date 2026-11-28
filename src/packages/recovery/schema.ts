@@ -16,4 +16,6 @@ export const recoveryCases = recoverySchema.table("recovery_cases", {
   alertContacts: jsonb("alert_contacts").notNull().$type<string[]>().default([]),
   cancelToken: text("cancel_token").notNull(),
   reason: text("reason"),
+  cooldownUntil: timestamp("cooldown_until", { withTimezone: true }),
 });
+
