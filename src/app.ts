@@ -6,9 +6,11 @@ import { billingRouter, seedPlansIfEmpty } from "./packages/billing/index.js";
 import { backupsRouter } from "./packages/backups/index.js";
 import { modulesRouter } from "./packages/modules/index.js";
 import { recoveryRouter } from "./packages/recovery/index.js";
+import { startBackgroundWorker } from "./packages/jobs/worker.js";
 
 export async function createApp() {
   await seedPlansIfEmpty();
+  startBackgroundWorker();
 
   const app = new Hono();
 
@@ -34,3 +36,4 @@ export async function createApp() {
 
   return app;
 }
+

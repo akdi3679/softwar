@@ -6,6 +6,7 @@ import { db } from "../../db/index.js";
 import { requireAccount } from "../auth/index.js";
 import { generateEscrowKeypair } from "../../kms/index.js";
 import { projects } from "./schema.js";
+import { enqueueJob } from "../jobs/worker.js";
 
 export const projectsRouter = new Hono();
 
@@ -15,6 +16,7 @@ const CreateProject = z.object({
   admin_contact: z.string().email(),
 });
 
+// POST /v1/projects
 projectsRouter.post("/projects", requireAccount, async (c) => {
   const accountId = c.get("accountId") as string;
   const parsed = CreateProject.safeParse(await c.req.json().catch(() => null));
@@ -38,17 +40,22 @@ projectsRouter.post("/projects", requireAccount, async (c) => {
     custodyMode: "assisted",
   });
 
+  // Enqueue async app registration task (never blocks the HTTP response)
+  await enqueueJob("app_registration", { projectId, accountId });
+
   return c.json(
     {
       project_id: projectId,
       escrow_public_key: escrow.publicKeyHex,
       escrow_algorithm: escrow.algorithm,
       custody_mode: "assisted",
+      registration_status: "pending",
     },
     201,
   );
 });
 
+// GET /v1/projects
 projectsRouter.get("/projects", requireAccount, async (c) => {
   const accountId = c.get("accountId") as string;
   const rows = await db.select().from(projects).where(eq(projects.accountId, accountId));
@@ -62,6 +69,7 @@ projectsRouter.get("/projects", requireAccount, async (c) => {
   );
 });
 
+// GET /v1/projects/:id/escrow-public-key
 projectsRouter.get("/projects/:id/escrow-public-key", requireAccount, async (c) => {
   const accountId = c.get("accountId") as string;
   const [p] = await db
@@ -81,15 +89,7 @@ projectsRouter.get("/projects/:id/escrow-public-key", requireAccount, async (c) 
   });
 });
 
-// Public API for other packages (ADR-001 lock 8)
-export async function findOwnedProject(accountId: string, projectId: string) {
-  const [p] = await db.select().from(projects)
-    .where(and(eq(projects.projectId, projectId), eq(projects.accountId, accountId)))
-    .limit(1);
-  return p;
-}
-
-// POST /v1/projects/:id/activate — convert trial to active license (ADR-023)
+// POST /v1/projects/:id/activate
 projectsRouter.post("/projects/:id/activate", requireAccount, async (c) => {
   const accountId = c.get("accountId") as string;
   const projectId = c.req.param("id");
@@ -99,9 +99,7 @@ projectsRouter.post("/projects/:id/activate", requireAccount, async (c) => {
     return c.json({ error: "NotFoundError", detail: "project not found" }, 404);
   }
 
-  // Import dynamique pour éviter les imports croisés au niveau module
   const { subscriptions } = await import("../billing/schema.js");
-  const { db } = await import("../../db/index.js");
   const { eq, and } = await import("drizzle-orm");
 
   const [subscription] = await db.select().from(subscriptions)
@@ -118,12 +116,10 @@ projectsRouter.post("/projects/:id/activate", requireAccount, async (c) => {
     }, 409);
   }
 
-  // Update project state to active
   await db.update(projects)
     .set({ licenseState: "active", updatedAt: new Date() })
     .where(eq(projects.projectId, projectId));
 
-  // Issue a stub license (real signing comes in P2.15 module signer)
   const licenseId = crypto.randomUUID();
   const licensePayload = {
     license_id: licenseId,
@@ -139,3 +135,11 @@ projectsRouter.post("/projects/:id/activate", requireAccount, async (c) => {
     license: licensePayload,
   });
 });
+
+// Public API for other packages (ADR-001 lock 8)
+export async function findOwnedProject(accountId: string, projectId: string) {
+  const [p] = await db.select().from(projects)
+    .where(and(eq(projects.projectId, projectId), eq(projects.accountId, accountId)))
+    .limit(1);
+  return p;
+}

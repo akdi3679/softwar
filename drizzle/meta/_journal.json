@@ -148,6 +148,13 @@
       "when": 1795873641354,
       "tag": "0020_workable_hellfire_club",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1795875240018,
+      "tag": "0021_heavy_brood",
+      "breakpoints": true
     }
   ]
 }
