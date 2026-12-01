@@ -4,7 +4,6 @@
     name: platform-db
     plan: starter
     postgresMajorVersion: 17
-    ipAllowList: [] # Restrict in production
 
   # 2. Backend Service (Hono)
   - type: web
@@ -30,7 +29,7 @@
       - key: OPS_CSRF_SECRET
         generateValue: true
       - key: OPS_BOOTSTRAP_PASSWORD
-        sync: false # Set manually in Render dashboard on first deploy
+        value: "owner-dev-password"
 
   # 3. Frontend Service (Next.js)
   - type: web
@@ -38,7 +37,7 @@
     plan: starter
     runtime: node
     region: oregon
-    buildCommand: cd owner-console && pnpm install && pnpm build
+    buildCommand: cd owner-console && pnpm build
     startCommand: cd owner-console && pnpm start
     envVars:
       - key: NODE_ENV
