@@ -1,4 +1,4 @@
-CREATE SCHEMA "kms";
+﻿CREATE SCHEMA IF NOT EXISTS "kms";
 --> statement-breakpoint
 CREATE TABLE "kms"."keys" (
 	"key_id" text PRIMARY KEY NOT NULL,
@@ -6,3 +6,4 @@ CREATE TABLE "kms"."keys" (
 	"wrapped_private_key" text NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
+

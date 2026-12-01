@@ -1,4 +1,4 @@
-CREATE SCHEMA "ops";
+﻿CREATE SCHEMA IF NOT EXISTS "ops";
 --> statement-breakpoint
 CREATE TABLE "ops"."staff_accounts" (
 	"id" text PRIMARY KEY NOT NULL,
@@ -9,3 +9,4 @@ CREATE TABLE "ops"."staff_accounts" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "staff_accounts_email_unique" UNIQUE("email")
 );
+

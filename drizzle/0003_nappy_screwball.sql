@@ -1,4 +1,4 @@
-CREATE TABLE "auth"."sessions" (
+﻿CREATE TABLE "auth"."sessions" (
 	"id" text PRIMARY KEY NOT NULL,
 	"account_id" text NOT NULL,
 	"device_id" text NOT NULL,
@@ -19,3 +19,4 @@ CREATE TABLE "projects"."devices" (
 	"public_key" text NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
+

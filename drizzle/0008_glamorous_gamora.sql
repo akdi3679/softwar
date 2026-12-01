@@ -1,4 +1,4 @@
-CREATE SCHEMA "projects";
+﻿CREATE SCHEMA IF NOT EXISTS "projects";
 --> statement-breakpoint
 CREATE TABLE "projects"."project_devices" (
 	"id" text PRIMARY KEY NOT NULL,

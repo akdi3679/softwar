@@ -1,4 +1,4 @@
-CREATE TABLE "billing"."plans" (
+﻿CREATE TABLE "billing"."plans" (
 	"id" text PRIMARY KEY NOT NULL,
 	"name" text NOT NULL,
 	"version" integer DEFAULT 1 NOT NULL,
@@ -11,3 +11,4 @@ CREATE TABLE "billing"."plans" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
+

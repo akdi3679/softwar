@@ -1,1 +1,1 @@
-DROP TABLE "devices" CASCADE;
+﻿DROP TABLE "devices" CASCADE;

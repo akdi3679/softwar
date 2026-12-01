@@ -1,4 +1,4 @@
-CREATE SCHEMA "recovery";
+﻿CREATE SCHEMA IF NOT EXISTS "recovery";
 --> statement-breakpoint
 CREATE TABLE "recovery"."recovery_cases" (
 	"id" text PRIMARY KEY NOT NULL,
@@ -15,3 +15,4 @@ CREATE TABLE "recovery"."recovery_cases" (
 	"cancel_token" text NOT NULL,
 	"reason" text
 );
+

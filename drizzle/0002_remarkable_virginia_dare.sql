@@ -1,4 +1,4 @@
-CREATE SCHEMA "audit";
+﻿CREATE SCHEMA IF NOT EXISTS "audit";
 --> statement-breakpoint
 CREATE TABLE "audit"."audit_entries" (
 	"audit_seq" bigserial PRIMARY KEY NOT NULL,
@@ -23,3 +23,4 @@ CREATE TABLE "auth"."account_contacts" (
 	"pending_change_at" timestamp with time zone,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
+

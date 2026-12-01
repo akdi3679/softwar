@@ -1,4 +1,4 @@
-CREATE TABLE "auth"."devices" (
+﻿CREATE TABLE "auth"."devices" (
 	"id" text PRIMARY KEY NOT NULL,
 	"account_id" text NOT NULL,
 	"signing_pubkey" text NOT NULL,
@@ -6,3 +6,4 @@ CREATE TABLE "auth"."devices" (
 	"status" text DEFAULT 'active' NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
+

@@ -1,14 +1,14 @@
-CREATE SCHEMA "auth";
+﻿CREATE SCHEMA IF NOT EXISTS "auth";
 --> statement-breakpoint
-CREATE SCHEMA "backups";
+CREATE SCHEMA IF NOT EXISTS "backups";
 --> statement-breakpoint
-CREATE SCHEMA "billing";
+CREATE SCHEMA IF NOT EXISTS "billing";
 --> statement-breakpoint
-CREATE SCHEMA "discovery";
+CREATE SCHEMA IF NOT EXISTS "discovery";
 --> statement-breakpoint
-CREATE SCHEMA "modules";
+CREATE SCHEMA IF NOT EXISTS "modules";
 --> statement-breakpoint
-CREATE SCHEMA "projects";
+CREATE SCHEMA IF NOT EXISTS "projects";
 --> statement-breakpoint
 CREATE TABLE "auth"."accounts" (
 	"id" text PRIMARY KEY NOT NULL,
@@ -19,3 +19,4 @@ CREATE TABLE "auth"."accounts" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "accounts_email_unique" UNIQUE("email")
 );
+

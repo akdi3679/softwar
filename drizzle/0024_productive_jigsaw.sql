@@ -1,2 +1,3 @@
-DROP TABLE "kms"."keys" CASCADE;--> statement-breakpoint
+﻿DROP TABLE "kms"."keys" CASCADE;--> statement-breakpoint
 DROP SCHEMA "kms";
+

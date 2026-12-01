@@ -1,4 +1,4 @@
-CREATE SCHEMA "jobs";
+﻿CREATE SCHEMA IF NOT EXISTS "jobs";
 --> statement-breakpoint
 CREATE TABLE "jobs"."background_jobs" (
 	"id" text PRIMARY KEY NOT NULL,
@@ -11,3 +11,4 @@ CREATE TABLE "jobs"."background_jobs" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
+
