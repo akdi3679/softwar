@@ -1,4 +1,5 @@
-﻿services:
+﻿
+services:
   # 1. PostgreSQL Database
   - type: pserv
     name: platform-db
