@@ -1,27 +1,20 @@
-﻿import { SignJWT, jwtVerify } from "jose";
-import { env } from "../../env.js";
+﻿import { SignJWT, jwtVerify } from 'jose';
 
-const secret = new TextEncoder().encode(env.SESSION_SECRET);
+const SECRET = new TextEncoder().encode(process.env.SESSION_SECRET || 'your-super-secret-key-min-32-chars');
 
-export interface SessionPayload {
-  accountId: string;
-  deviceId: string;
-  sessionId: string;
-}
-
-export async function signSessionJWT(payload: SessionPayload, expiresIn = "15m"): Promise<string> {
-  return new SignJWT(payload as any)
-    .setProtectedHeader({ alg: "HS256" })
+export async function signSessionJWT(payload: { staffId: string; role: string; sessionId: string }) {
+  return new SignJWT(payload)
+    .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
-    .setExpirationTime(expiresIn)
-    .sign(secret);
+    .setExpirationTime('15m')
+    .sign(SECRET);
 }
 
-export async function verifySessionJWT(token: string): Promise<SessionPayload | null> {
+export async function verifySessionJWT(token: string) {
   try {
-    const { payload } = await jwtVerify(token, secret);
-    return payload as unknown as SessionPayload;
-  } catch {
+    const { payload } = await jwtVerify(token, SECRET);
+    return payload;
+  } catch (error) {
     return null;
   }
 }

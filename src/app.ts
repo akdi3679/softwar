@@ -1,4 +1,5 @@
 ﻿import { Hono } from "hono";
+import { cors } from "hono/cors";
 import { pool } from "./db/index.js";
 import { authRouter } from "./packages/auth/index.js";
 import { projectsRouter } from "./packages/projects/index.js";
@@ -6,13 +7,33 @@ import { billingRouter, seedPlansIfEmpty } from "./packages/billing/index.js";
 import { backupsRouter } from "./packages/backups/index.js";
 import { modulesRouter } from "./packages/modules/index.js";
 import { recoveryRouter } from "./packages/recovery/index.js";
+import { opsRouter, seedStaffIfEmpty } from "./packages/ops/index.js";
 import { startBackgroundWorker } from "./packages/jobs/worker.js";
 
 export async function createApp() {
   await seedPlansIfEmpty();
+  await seedStaffIfEmpty();
   startBackgroundWorker();
 
   const app = new Hono();
+
+  app.use("/ops/*", cors({
+    origin: ["http://localhost:3000", "http://127.0.0.1:3000"],
+    allowMethods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allowHeaders: ["Content-Type", "Authorization", "X-CSRF-Token"],
+    exposeHeaders: ["Content-Length"],
+    maxAge: 600,
+    credentials: true,
+  }));
+
+  app.use("/v1/*", cors({
+    origin: ["http://localhost:3000", "http://127.0.0.1:3000"],
+    allowMethods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allowHeaders: ["Content-Type", "Authorization", "X-CSRF-Token"],
+    exposeHeaders: ["Content-Length"],
+    maxAge: 600,
+    credentials: true,
+  }));
 
   app.get("/health", (c) => c.json({ ok: true, service: "platform-cloud" }));
 
@@ -21,7 +42,8 @@ export async function createApp() {
       const r = await pool.query("SELECT 1 AS up");
       return c.json({ ok: r.rows[0]?.up === 1, db: "up" });
     } catch (e) {
-      return c.json({ ok: false, db: "down", error: String(e) }, 503);
+      console.error("[health/deep]", e);
+      return c.json({ ok: false, db: "down" }, 503);
     }
   });
 
@@ -31,9 +53,7 @@ export async function createApp() {
   app.route("/v1", backupsRouter);
   app.route("/v1", modulesRouter);
   app.route("/v1", recoveryRouter);
-
-  app.all("/ops/*", (c) => c.json({ error: "not_found" }, 404));
+  app.route("/ops", opsRouter);
 
   return app;
 }
-

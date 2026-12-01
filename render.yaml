@@ -1,0 +1,52 @@
+﻿services:
+  # 1. PostgreSQL Database
+  - type: pserv
+    name: platform-db
+    plan: starter
+    postgresMajorVersion: 17
+    ipAllowList: [] # Restrict in production
+
+  # 2. Backend Service (Hono)
+  - type: web
+    name: platform-backend
+    plan: starter
+    runtime: node
+    region: oregon
+    buildCommand: pnpm install
+    startCommand: pnpm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: platform-db
+          property: connectionString
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: CLOUD_MASTER_KEY
+        generateValue: true
+      - key: OPS_JWT_SECRET
+        generateValue: true
+      - key: OPS_CSRF_SECRET
+        generateValue: true
+      - key: OPS_BOOTSTRAP_PASSWORD
+        sync: false # Set manually in Render dashboard on first deploy
+
+  # 3. Frontend Service (Next.js)
+  - type: web
+    name: platform-frontend
+    plan: starter
+    runtime: node
+    region: oregon
+    buildCommand: cd owner-console && pnpm install && pnpm build
+    startCommand: cd owner-console && pnpm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NEXT_PUBLIC_API_BASE
+        fromService:
+          name: platform-backend
+          type: web
+          property: host
+      - key: PORT
+        value: 3000

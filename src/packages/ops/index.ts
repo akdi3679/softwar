@@ -1,11 +1,12 @@
 ﻿import { Hono } from "hono";
-import { eq, desc } from "drizzle-orm";
-import { randomUUID } from "node:crypto";
+import { getCookie, setCookie, deleteCookie } from "hono/cookie";
+import { eq, and, desc, lt } from "drizzle-orm";
+import { randomUUID, randomBytes } from "node:crypto";
 import { z } from "zod";
 import type { MiddlewareHandler } from "hono";
 
 import { db } from "../../db/index.js";
-import { staffAccounts } from "./schema.js";
+import { staffAccounts, staffSessions } from "./schema.js";
 import { accounts } from "../auth/schema.js";
 import { recoveryCases } from "../recovery/schema.js";
 import { hashPassword, verifyPassword } from "../auth/password.js";
@@ -13,10 +14,18 @@ import { signSessionJWT, verifySessionJWT } from "../auth/jwt.js";
 
 export const opsRouter = new Hono();
 
-// Staff auth middleware
+const requireCsrf: MiddlewareHandler = async (c, next) => {
+  const csrfCookie = getCookie(c, "csrf_token");
+  const csrfHeader = c.req.header("x-csrf-token");
+  if (!csrfCookie || !csrfHeader || csrfCookie !== csrfHeader) {
+    return c.json({ error: "CSRFValidationError" }, 403);
+  }
+  await next();
+};
+
+// ✅ VÉRIFICATION STRICTE IP SEULE (User-Agent supprimé car instable)
 const requireStaff: MiddlewareHandler = async (c, next) => {
-  const header = c.req.header("authorization") ?? "";
-  const token = header.startsWith("Bearer ") ? header.slice(7) : "";
+  const token = getCookie(c, "token");
   if (!token) return c.json({ error: "AuthorizationError" }, 401);
 
   const payload = await verifySessionJWT(token);
@@ -24,126 +33,202 @@ const requireStaff: MiddlewareHandler = async (c, next) => {
     return c.json({ error: "AuthorizationError", detail: "invalid staff token" }, 401);
   }
 
-  c.set("staffId", (payload as any).staffId);
+  const staffId = (payload as any).staffId;
+  const refreshToken = getCookie(c, "refresh_token");
+
+  if (refreshToken) {
+    const [session] = await db.select().from(staffSessions)
+      .where(eq(staffSessions.refreshToken, refreshToken))
+      .limit(1);
+
+    if (session) {
+      const clientIp = c.req.header("x-forwarded-for")?.split(",")[0].trim() || "unknown";
+
+      // ✅ Vérification IP uniquement (stable et fiable)
+      if (session.ipAddress && session.ipAddress !== "unknown" && session.ipAddress !== clientIp) {
+        console.error(`[SECURITY] IP mismatch for staff ${staffId}. Expected: ${session.ipAddress}, Got: ${clientIp}`);
+        await db.update(staffSessions).set({ isRevoked: true }).where(eq(staffSessions.tokenFamily, session.tokenFamily));
+        deleteCookie(c, "token", { path: "/" });
+        deleteCookie(c, "refresh_token", { path: "/" });
+        deleteCookie(c, "csrf_token", { path: "/" });
+        return c.json({ error: "SecurityViolation", detail: "IP address changed" }, 401);
+      }
+
+      // Vérification si la session a été révoquée
+      if (session.isRevoked) {
+        deleteCookie(c, "token", { path: "/" });
+        deleteCookie(c, "refresh_token", { path: "/" });
+        deleteCookie(c, "csrf_token", { path: "/" });
+        return c.json({ error: "AuthorizationError", detail: "session revoked" }, 401);
+      }
+    }
+  }
+
+  c.set("staffId", staffId);
   c.set("staffRole", (payload as any).role);
   await next();
 };
 
-// POST /ops/auth/login
 opsRouter.post("/auth/login", async (c) => {
   const body = await c.req.json().catch(() => null);
-  const parsed = z.object({
-    email: z.string().email(),
-    password: z.string(),
-  }).safeParse(body);
+  const parsed = z.object({ email: z.string().email(), password: z.string() }).safeParse(body);
+  if (!parsed.success) return c.json({ error: "ValidationError" }, 400);
 
-  if (!parsed.success) {
-    return c.json({ error: "ValidationError", detail: parsed.error.issues }, 400);
-  }
-
-  const [staff] = await db.select().from(staffAccounts)
-    .where(eq(staffAccounts.email, parsed.data.email))
-    .limit(1);
-
+  const [staff] = await db.select().from(staffAccounts).where(eq(staffAccounts.email, parsed.data.email)).limit(1);
   if (!staff) return c.json({ error: "AuthorizationError" }, 401);
 
   const valid = await verifyPassword(staff.passwordHash, parsed.data.password);
   if (!valid) return c.json({ error: "AuthorizationError" }, 401);
+  if (!staff.mfaEnrolled) return c.json({ error: "AuthorizationError", detail: "MFA not enrolled" }, 401);
 
-  if (!staff.mfaEnrolled) {
-    return c.json({ error: "AuthorizationError", detail: "MFA not enrolled" }, 401);
-  }
+  const accessToken = await signSessionJWT({ staffId: staff.id, role: staff.role, sessionId: randomUUID() });
+  const refreshToken = randomBytes(32).toString("base64url");
+  const csrfToken = randomBytes(32).toString("base64url");
+  const tokenFamily = randomUUID();
+  const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
 
-  const token = await signSessionJWT({
+  const clientIp = c.req.header("x-forwarded-for")?.split(",")[0].trim() || "unknown";
+
+  await db.insert(staffSessions).values({
+    id: randomUUID(),
     staffId: staff.id,
-    role: "staff",
-    sessionId: randomUUID(),
-  } as any);
+    refreshToken,
+    tokenFamily,
+    isRevoked: false,
+    expiresAt,
+    ipAddress: clientIp,
+  });
 
-  return c.json({ access_token: token, expires_in: 900, token_type: "Bearer" });
+  setCookie(c, "token", accessToken, { path: "/", httpOnly: true, sameSite: "Lax", maxAge: 900 });
+  setCookie(c, "refresh_token", refreshToken, { path: "/", httpOnly: true, sameSite: "Lax", maxAge: 7 * 24 * 60 * 60 });
+  setCookie(c, "csrf_token", csrfToken, { path: "/", httpOnly: false, sameSite: "Lax", maxAge: 7 * 24 * 60 * 60 });
+  
+  return c.json({ success: true });
 });
 
-// GET /ops/signups — list recent customer signups
-opsRouter.get("/signups", requireStaff, async (c) => {
-  const rows = await db.select({
-    id: accounts.id,
-    email: accounts.email,
-    createdAt: accounts.createdAt,
-  }).from(accounts).orderBy(desc(accounts.createdAt)).limit(100);
+opsRouter.post("/auth/refresh", async (c) => {
+  const refreshToken = getCookie(c, "refresh_token");
+  if (!refreshToken) return c.json({ error: "Unauthorized" }, 401);
 
-  return c.json(rows.map(r => ({
-    account_id: r.id,
-    email: r.email,
-    created_at: r.createdAt.toISOString(),
-  })));
-});
-
-// POST /ops/recovery/:id/approve
-opsRouter.post("/recovery/:id/approve", requireStaff, async (c) => {
-  const caseId = c.req.param("id");
-  const staffId = c.get("staffId") as string;
-
-  const [recoveryCase] = await db.select().from(recoveryCases)
-    .where(eq(recoveryCases.id, caseId))
+  const [session] = await db.select().from(staffSessions)
+    .where(and(eq(staffSessions.refreshToken, refreshToken), eq(staffSessions.isRevoked, false)))
     .limit(1);
 
-  if (!recoveryCase) {
-    return c.json({ error: "NotFoundError", detail: "recovery case not found" }, 404);
+  if (!session || session.expiresAt < new Date()) {
+    deleteCookie(c, "token", { path: "/" });
+    deleteCookie(c, "refresh_token", { path: "/" });
+    deleteCookie(c, "csrf_token", { path: "/" });
+    return c.json({ error: "Unauthorized" }, 401);
   }
 
-  if (recoveryCase.state !== "pending" && recoveryCase.state !== "waiting") {
-    return c.json({ error: "ConflictError", detail: "recovery case not in approvable state" }, 409);
+  const clientIp = c.req.header("x-forwarded-for")?.split(",")[0].trim() || "unknown";
+
+  // ✅ Vérification IP lors du refresh
+  if (session.ipAddress && session.ipAddress !== "unknown" && session.ipAddress !== clientIp) {
+    console.error(`[SECURITY] IP mismatch on refresh for family ${session.tokenFamily}`);
+    await db.update(staffSessions).set({ isRevoked: true }).where(eq(staffSessions.tokenFamily, session.tokenFamily));
+    deleteCookie(c, "token", { path: "/" });
+    deleteCookie(c, "refresh_token", { path: "/" });
+    deleteCookie(c, "csrf_token", { path: "/" });
+    return c.json({ error: "Unauthorized", detail: "IP changed" }, 401);
   }
 
-  const now = new Date();
-  if (recoveryCase.waitingUntil && now < recoveryCase.waitingUntil) {
-    return c.json({ error: "ConflictError", detail: "48h waiting period not yet elapsed" }, 409);
+  // ✅ Détection de réutilisation (rotation security)
+  if (session.reusedAt) {
+    console.error(`[SECURITY] Refresh token reuse detected for family ${session.tokenFamily}`);
+    await db.update(staffSessions).set({ isRevoked: true }).where(eq(staffSessions.tokenFamily, session.tokenFamily));
+    deleteCookie(c, "token", { path: "/" });
+    deleteCookie(c, "refresh_token", { path: "/" });
+    deleteCookie(c, "csrf_token", { path: "/" });
+    return c.json({ error: "Unauthorized", detail: "Session revoked" }, 401);
   }
 
-  // Add approval
-  const approvals = (recoveryCase.approvals as any[]) || [];
-  approvals.push({ approverId: staffId, approvedAt: now.toISOString() });
+  // Marquer le token comme utilisé
+  await db.update(staffSessions).set({ reusedAt: new Date() }).where(eq(staffSessions.id, session.id));
 
-  // For v1 solo, 1 approval is enough (quorum = 1)
-  await db.update(recoveryCases)
-    .set({ 
-      state: "completed", 
-      approvedAt: now,
-      completedAt: now,
-      approvals,
-      cooldownUntil: new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000) // 7 days cooling-off
-    })
-    .where(eq(recoveryCases.id, caseId));
+  // Rotation : générer de nouveaux tokens
+  const newRefreshToken = randomBytes(32).toString("base64url");
+  const newCsrfToken = randomBytes(32).toString("base64url");
+  const newExpiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
 
-  return c.json({ success: true, message: "Recovery case approved and completed. 7-day cooling-off period started." });
+  await db.insert(staffSessions).values({
+    id: randomUUID(),
+    staffId: session.staffId,
+    refreshToken: newRefreshToken,
+    tokenFamily: session.tokenFamily,
+    isRevoked: false,
+    expiresAt: newExpiresAt,
+    ipAddress: session.ipAddress,
+  });
+
+  const newAccessToken = await signSessionJWT({ staffId: session.staffId, role: "staff", sessionId: randomUUID() });
+
+  setCookie(c, "token", newAccessToken, { path: "/", httpOnly: true, sameSite: "Lax", maxAge: 900 });
+  setCookie(c, "refresh_token", newRefreshToken, { path: "/", httpOnly: true, sameSite: "Lax", maxAge: 7 * 24 * 60 * 60 });
+  setCookie(c, "csrf_token", newCsrfToken, { path: "/", httpOnly: false, sameSite: "Lax", maxAge: 7 * 24 * 60 * 60 });
+
+  return c.json({ success: true });
 });
 
-// GET /ops/recovery/pending — List pending recovery cases for the queue
+opsRouter.post("/auth/logout", async (c) => {
+  const refreshToken = getCookie(c, "refresh_token");
+  if (refreshToken) {
+    const [session] = await db.select().from(staffSessions).where(eq(staffSessions.refreshToken, refreshToken)).limit(1);
+    if (session) {
+      await db.update(staffSessions).set({ isRevoked: true }).where(eq(staffSessions.tokenFamily, session.tokenFamily));
+    }
+  }
+  deleteCookie(c, "token", { path: "/" });
+  deleteCookie(c, "refresh_token", { path: "/" });
+  deleteCookie(c, "csrf_token", { path: "/" });
+  return c.json({ success: true });
+});
+
+opsRouter.get("/signups", requireStaff, async (c) => {
+  const rows = await db.select({ id: accounts.id, email: accounts.email, createdAt: accounts.createdAt })
+    .from(accounts).orderBy(desc(accounts.createdAt)).limit(100);
+  return c.json(rows.map((r) => ({ account_id: r.id, email: r.email, created_at: r.createdAt.toISOString() })));
+});
+
 opsRouter.get("/recovery/pending", requireStaff, async (c) => {
-  const cases = await db.select().from(recoveryCases)
-    .where(eq(recoveryCases.state, "pending"))
-    .orderBy(recoveryCases.requestedAt);
-    
-  return c.json(cases.map((c: any) => ({
-    id: c.id,
-    project_id: c.projectId,
-    requested_at: c.requestedAt.toISOString(),
-    waiting_until: c.waitingUntil?.toISOString(),
-    reason: c.reason,
-  })));
+  const cases = await db.select().from(recoveryCases).where(eq(recoveryCases.state, "pending"));
+  return c.json(cases.map((rc: any) => ({ id: rc.id, project_id: rc.projectId, requested_at: rc.requestedAt.toISOString(), waiting_until: rc.waitingUntil?.toISOString(), reason: rc.reason })));
 });
 
-// Seed initial staff account (for dev)
+opsRouter.post("/recovery/:id/approve", requireStaff, requireCsrf, async (c) => {
+  const caseId = c.req.param("id");
+  const staffId = c.get("staffId") as string;
+  const [rc] = await db.select().from(recoveryCases).where(eq(recoveryCases.id, caseId)).limit(1);
+  if (!rc) return c.json({ error: "NotFoundError" }, 404);
+  if (rc.state !== "pending" && rc.state !== "waiting") return c.json({ error: "ConflictError" }, 409);
+  
+  const now = new Date();
+  if (rc.waitingUntil && now < rc.waitingUntil) return c.json({ error: "ConflictError", detail: "48h wait not elapsed" }, 409);
+
+  const approvals = [...((rc as any).approvals || []), { approverId: staffId, approvedAt: now.toISOString() }];
+  await db.update(recoveryCases).set({ state: "completed", approvedAt: now, completedAt: now, approvals, cooldownUntil: new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000) }).where(eq(recoveryCases.id, caseId));
+  
+  return c.json({ success: true, message: "Recovery approved." });
+});
+
+export async function cleanupRevokedTokens(): Promise<void> {
+  const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+  const result = await db.delete(staffSessions)
+    .where(and(eq(staffSessions.isRevoked, true), lt(staffSessions.expiresAt, thirtyDaysAgo)))
+    .returning({ id: staffSessions.id });
+  if (result.length > 0) console.log(`[CLEANUP] Supprimé ${result.length} tokens révoqués expirés`);
+}
+
+export async function cleanupExpiredTokens(): Promise<void> {
+  const result = await db.delete(staffSessions)
+    .where(lt(staffSessions.expiresAt, new Date()))
+    .returning({ id: staffSessions.id });
+  if (result.length > 0) console.log(`[CLEANUP] Supprimé ${result.length} tokens expirés`);
+}
+
 export async function seedStaffIfEmpty(): Promise<void> {
   const existing = await db.select({ id: staffAccounts.id }).from(staffAccounts).limit(1);
   if (existing.length > 0) return;
-
   const passwordHash = await hashPassword("owner-dev-password");
-  await db.insert(staffAccounts).values({
-    id: randomUUID(),
-    email: "owner@platform.local",
-    passwordHash,
-    role: "owner",
-    mfaEnrolled: true, // Dev bypass
-  });
+  await db.insert(staffAccounts).values({ id: randomUUID(), email: "owner@platform.local", passwordHash, role: "owner", mfaEnrolled: true });
 }

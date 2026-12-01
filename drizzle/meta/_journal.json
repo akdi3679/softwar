@@ -155,6 +155,41 @@
       "when": 1795875240018,
       "tag": "0021_heavy_brood",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1795899094159,
+      "tag": "0022_spooky_meltdown",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1795905361328,
+      "tag": "0023_slippery_talisman",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1795907314848,
+      "tag": "0024_productive_jigsaw",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1795980071912,
+      "tag": "0025_old_warbird",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1795987594893,
+      "tag": "0026_cultured_lady_bullseye",
+      "breakpoints": true
     }
   ]
 }
