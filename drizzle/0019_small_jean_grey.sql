@@ -1,4 +1,4 @@
-﻿CREATE SCHEMA IF NOT EXISTS "ops";
+CREATE SCHEMA IF NOT EXISTS "ops";
 --> statement-breakpoint
 CREATE TABLE "ops"."staff_accounts" (
 	"id" text PRIMARY KEY NOT NULL,

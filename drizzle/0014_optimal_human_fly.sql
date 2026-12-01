@@ -1,4 +1,4 @@
-﻿CREATE TABLE "backups"."backups" (
+CREATE TABLE "backups"."backups" (
 	"backup_id" text PRIMARY KEY NOT NULL,
 	"project_id" text NOT NULL,
 	"blob_id" text NOT NULL,

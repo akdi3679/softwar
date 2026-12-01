@@ -1,4 +1,4 @@
-﻿CREATE TABLE "ops"."refresh_tokens" (
+CREATE TABLE "ops"."refresh_tokens" (
 	"id" text PRIMARY KEY NOT NULL,
 	"family_id" text NOT NULL,
 	"token_hash" text NOT NULL,

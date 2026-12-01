@@ -1,4 +1,4 @@
-﻿CREATE SCHEMA IF NOT EXISTS "kms";
+CREATE SCHEMA IF NOT EXISTS "kms";
 --> statement-breakpoint
 CREATE TABLE "kms"."keys" (
 	"key_id" text PRIMARY KEY NOT NULL,

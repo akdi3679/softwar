@@ -1,4 +1,4 @@
-﻿CREATE TABLE "auth"."sessions" (
+CREATE TABLE "auth"."sessions" (
 	"id" text PRIMARY KEY NOT NULL,
 	"account_id" text NOT NULL,
 	"device_id" text NOT NULL,

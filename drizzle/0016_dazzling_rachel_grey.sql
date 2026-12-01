@@ -1,4 +1,4 @@
-﻿CREATE TABLE "modules"."module_versions" (
+CREATE TABLE "modules"."module_versions" (
 	"id" text PRIMARY KEY NOT NULL,
 	"module_id" text NOT NULL,
 	"version" text NOT NULL,

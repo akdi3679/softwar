@@ -1,4 +1,4 @@
-﻿CREATE SCHEMA IF NOT EXISTS "jobs";
+CREATE SCHEMA IF NOT EXISTS "jobs";
 --> statement-breakpoint
 CREATE TABLE "jobs"."background_jobs" (
 	"id" text PRIMARY KEY NOT NULL,

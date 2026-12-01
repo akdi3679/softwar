@@ -1,4 +1,4 @@
-﻿CREATE TABLE "project_devices" (
+CREATE TABLE "project_devices" (
 	"id" text PRIMARY KEY NOT NULL,
 	"project_id" text NOT NULL,
 	"device_id" text NOT NULL,

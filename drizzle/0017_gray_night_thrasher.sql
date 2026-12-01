@@ -1,4 +1,4 @@
-﻿CREATE TABLE "billing"."subscriptions" (
+CREATE TABLE "billing"."subscriptions" (
 	"id" text PRIMARY KEY NOT NULL,
 	"project_id" text NOT NULL,
 	"plan_id" text NOT NULL,

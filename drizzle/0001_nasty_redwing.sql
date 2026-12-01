@@ -1,4 +1,4 @@
-﻿CREATE SCHEMA IF NOT EXISTS "auth";
+CREATE SCHEMA IF NOT EXISTS "auth";
 --> statement-breakpoint
 CREATE SCHEMA IF NOT EXISTS "backups";
 --> statement-breakpoint

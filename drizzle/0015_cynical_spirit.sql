@@ -1,1 +1,1 @@
-﻿ALTER TABLE "auth"."sessions" ADD COLUMN "refresh_token" text;
+ALTER TABLE "auth"."sessions" ADD COLUMN "refresh_token" text;

@@ -1,4 +1,4 @@
-﻿CREATE TABLE "ops"."staff_sessions" (
+CREATE TABLE "ops"."staff_sessions" (
 	"id" text PRIMARY KEY NOT NULL,
 	"staff_id" text NOT NULL,
 	"refresh_token" text NOT NULL,

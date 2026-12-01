@@ -1,4 +1,4 @@
-﻿CREATE SCHEMA IF NOT EXISTS "audit";
+CREATE SCHEMA IF NOT EXISTS "audit";
 --> statement-breakpoint
 CREATE TABLE "audit"."audit_entries" (
 	"audit_seq" bigserial PRIMARY KEY NOT NULL,
