@@ -10,7 +10,7 @@ CREATE SCHEMA IF NOT EXISTS "modules";
 --> statement-breakpoint
 CREATE SCHEMA IF NOT EXISTS "projects";
 --> statement-breakpoint
-CREATE TABLE "auth"."accounts" (
+CREATE TABLE "app_auth"."accounts" (
 	"id" text PRIMARY KEY NOT NULL,
 	"email" text NOT NULL,
 	"password_hash" text NOT NULL,

@@ -1,6 +1,6 @@
 ﻿import { pgSchema, text, timestamp, boolean } from "drizzle-orm/pg-core";
 
-export const authSchema = pgSchema("auth");
+export const authSchema = pgSchema("app_auth");
 
 export const accounts = authSchema.table("accounts", {
   id: text("id").primaryKey(),

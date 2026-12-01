@@ -13,7 +13,7 @@ CREATE TABLE "audit"."audit_entries" (
 	"created_at" text NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "auth"."account_contacts" (
+CREATE TABLE "app_auth"."account_contacts" (
 	"id" text PRIMARY KEY NOT NULL,
 	"account_id" text NOT NULL,
 	"kind" text NOT NULL,

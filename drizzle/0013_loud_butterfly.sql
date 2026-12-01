@@ -1,4 +1,4 @@
-CREATE TABLE "auth"."device_challenges" (
+CREATE TABLE "app_auth"."device_challenges" (
 	"id" text PRIMARY KEY NOT NULL,
 	"device_id" text NOT NULL,
 	"nonce" text NOT NULL,

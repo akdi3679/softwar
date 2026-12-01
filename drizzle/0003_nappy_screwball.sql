@@ -1,4 +1,4 @@
-CREATE TABLE "auth"."sessions" (
+CREATE TABLE "app_auth"."sessions" (
 	"id" text PRIMARY KEY NOT NULL,
 	"account_id" text NOT NULL,
 	"device_id" text NOT NULL,
@@ -7,7 +7,7 @@ CREATE TABLE "auth"."sessions" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "auth"."totp_secrets" (
+CREATE TABLE "app_auth"."totp_secrets" (
 	"account_id" text PRIMARY KEY NOT NULL,
 	"secret" text NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL

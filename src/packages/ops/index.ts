@@ -1,4 +1,4 @@
-﻿import { Hono } from "hono";
+import { Hono } from "hono";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
 import { eq, and, desc, lt } from "drizzle-orm";
 import { randomUUID, randomBytes } from "node:crypto";

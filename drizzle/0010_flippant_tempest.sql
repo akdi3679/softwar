@@ -1,4 +1,4 @@
-CREATE TABLE "auth"."devices" (
+CREATE TABLE "app_auth"."devices" (
 	"id" text PRIMARY KEY NOT NULL,
 	"account_id" text NOT NULL,
 	"signing_pubkey" text NOT NULL,
