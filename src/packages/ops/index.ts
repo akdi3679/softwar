@@ -23,7 +23,7 @@ const requireCsrf: MiddlewareHandler = async (c, next) => {
   await next();
 };
 
-// ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ VÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â°RIFICATION STRICTE IP SEULE (User-Agent supprimÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â© car instable)
+// ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ VÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â°RIFICATION STRICTE IP SEULE (User-Agent supprimÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â© car instable)
 const requireStaff: MiddlewareHandler = async (c, next) => {
   const token = getCookie(c, "token");
   if (!token) return c.json({ error: "AuthorizationError" }, 401);
@@ -44,7 +44,7 @@ const requireStaff: MiddlewareHandler = async (c, next) => {
     if (session) {
       const clientIp = c.req.header("x-forwarded-for")?.split(",")[0].trim() || "unknown";
 
-      // ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ VÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â©rification IP uniquement (stable et fiable)
+      // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ VÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â©rification IP uniquement (stable et fiable)
       if (session.ipAddress && session.ipAddress !== "unknown" && session.ipAddress !== clientIp) {
         console.error(`[SECURITY] IP mismatch for staff ${staffId}. Expected: ${session.ipAddress}, Got: ${clientIp}`);
         await db.update(staffSessions).set({ isRevoked: true }).where(eq(staffSessions.tokenFamily, session.tokenFamily));
@@ -54,7 +54,7 @@ const requireStaff: MiddlewareHandler = async (c, next) => {
         return c.json({ error: "SecurityViolation", detail: "IP address changed" }, 401);
       }
 
-      // VÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â©rification si la session a ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â©tÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â© rÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â©voquÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â©e
+      // VÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â©rification si la session a ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â©tÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â© rÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â©voquÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â©e
       if (session.isRevoked) {
         deleteCookie(c, "token", { path: "/" });
         deleteCookie(c, "refresh_token", { path: "/" });
@@ -99,9 +99,9 @@ opsRouter.post("/auth/login", async (c) => {
     ipAddress: clientIp,
   });
 
-  setCookie(c, "token", accessToken, { path: "/", httpOnly: true, sameSite: "None", partitioned: true, partitioned: true, secure: true, maxAge: 900 , domain: ".onrender.com", domain: "software-cloud.onrender.com"});
-  setCookie(c, "refresh_token", refreshToken, { path: "/", httpOnly: true, sameSite: "None", partitioned: true, partitioned: true, secure: true, maxAge: 7 * 24 * 60 * 60 , domain: ".onrender.com", domain: "software-cloud.onrender.com"});
-  setCookie(c, "csrf_token", csrfToken, { path: "/", httpOnly: false, sameSite: "None", partitioned: true, partitioned: true, secure: true, maxAge: 7 * 24 * 60 * 60 , domain: ".onrender.com", domain: "software-cloud.onrender.com"});
+  setCookie(c, "token", accessToken, { path: "/", httpOnly: true, sameSite: "None", partitioned: true, partitioned: true, partitioned: true, partitioned: true, secure: true, maxAge: 900 });
+  setCookie(c, "refresh_token", refreshToken, { path: "/", httpOnly: true, sameSite: "None", partitioned: true, partitioned: true, partitioned: true, partitioned: true, secure: true, maxAge: 7 * 24 * 60 * 60 });
+  setCookie(c, "csrf_token", csrfToken, { path: "/", httpOnly: false, sameSite: "None", partitioned: true, partitioned: true, partitioned: true, partitioned: true, secure: true, maxAge: 7 * 24 * 60 * 60 });
   
   return c.json({ success: true });
 });
@@ -123,7 +123,7 @@ opsRouter.post("/auth/refresh", async (c) => {
 
   const clientIp = c.req.header("x-forwarded-for")?.split(",")[0].trim() || "unknown";
 
-  // ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ VÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â©rification IP lors du refresh
+  // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ VÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â©rification IP lors du refresh
   if (session.ipAddress && session.ipAddress !== "unknown" && session.ipAddress !== clientIp) {
     console.error(`[SECURITY] IP mismatch on refresh for family ${session.tokenFamily}`);
     await db.update(staffSessions).set({ isRevoked: true }).where(eq(staffSessions.tokenFamily, session.tokenFamily));
@@ -133,7 +133,7 @@ opsRouter.post("/auth/refresh", async (c) => {
     return c.json({ error: "Unauthorized", detail: "IP changed" }, 401);
   }
 
-  // ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ DÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â©tection de rÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â©utilisation (rotation security)
+  // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ DÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â©tection de rÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â©utilisation (rotation security)
   if (session.reusedAt) {
     console.error(`[SECURITY] Refresh token reuse detected for family ${session.tokenFamily}`);
     await db.update(staffSessions).set({ isRevoked: true }).where(eq(staffSessions.tokenFamily, session.tokenFamily));
@@ -143,10 +143,10 @@ opsRouter.post("/auth/refresh", async (c) => {
     return c.json({ error: "Unauthorized", detail: "Session revoked" }, 401);
   }
 
-  // Marquer le token comme utilisÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â©
+  // Marquer le token comme utilisÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â©
   await db.update(staffSessions).set({ reusedAt: new Date() }).where(eq(staffSessions.id, session.id));
 
-  // Rotation : gÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â©nÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â©rer de nouveaux tokens
+  // Rotation : gÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â©nÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â©rer de nouveaux tokens
   const newRefreshToken = randomBytes(32).toString("base64url");
   const newCsrfToken = randomBytes(32).toString("base64url");
   const newExpiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
@@ -163,9 +163,9 @@ opsRouter.post("/auth/refresh", async (c) => {
 
   const newAccessToken = await signSessionJWT({ staffId: session.staffId, role: "staff", sessionId: randomUUID() });
 
-  setCookie(c, "token", newAccessToken, { path: "/", httpOnly: true, sameSite: "None", partitioned: true, partitioned: true, secure: true, maxAge: 900 , domain: ".onrender.com", domain: "software-cloud.onrender.com"});
-  setCookie(c, "refresh_token", newRefreshToken, { path: "/", httpOnly: true, sameSite: "None", partitioned: true, partitioned: true, secure: true, maxAge: 7 * 24 * 60 * 60 , domain: ".onrender.com", domain: "software-cloud.onrender.com"});
-  setCookie(c, "csrf_token", newCsrfToken, { path: "/", httpOnly: false, sameSite: "None", partitioned: true, partitioned: true, secure: true, maxAge: 7 * 24 * 60 * 60 , domain: ".onrender.com", domain: "software-cloud.onrender.com"});
+  setCookie(c, "token", newAccessToken, { path: "/", httpOnly: true, sameSite: "None", partitioned: true, partitioned: true, partitioned: true, partitioned: true, secure: true, maxAge: 900 });
+  setCookie(c, "refresh_token", newRefreshToken, { path: "/", httpOnly: true, sameSite: "None", partitioned: true, partitioned: true, partitioned: true, partitioned: true, secure: true, maxAge: 7 * 24 * 60 * 60 });
+  setCookie(c, "csrf_token", newCsrfToken, { path: "/", httpOnly: false, sameSite: "None", partitioned: true, partitioned: true, partitioned: true, partitioned: true, secure: true, maxAge: 7 * 24 * 60 * 60 });
 
   return c.json({ success: true });
 });
@@ -216,14 +216,14 @@ export async function cleanupRevokedTokens(): Promise<void> {
   const result = await db.delete(staffSessions)
     .where(and(eq(staffSessions.isRevoked, true), lt(staffSessions.expiresAt, thirtyDaysAgo)))
     .returning({ id: staffSessions.id });
-  if (result.length > 0) console.log(`[CLEANUP] SupprimÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â© ${result.length} tokens rÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â©voquÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â©s expirÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â©s`);
+  if (result.length > 0) console.log(`[CLEANUP] SupprimÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â© ${result.length} tokens rÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â©voquÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â©s expirÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â©s`);
 }
 
 export async function cleanupExpiredTokens(): Promise<void> {
   const result = await db.delete(staffSessions)
     .where(lt(staffSessions.expiresAt, new Date()))
     .returning({ id: staffSessions.id });
-  if (result.length > 0) console.log(`[CLEANUP] SupprimÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â© ${result.length} tokens expirÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â©s`);
+  if (result.length > 0) console.log(`[CLEANUP] SupprimÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â© ${result.length} tokens expirÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â©s`);
 }
 
 export async function seedStaffIfEmpty(): Promise<void> {
