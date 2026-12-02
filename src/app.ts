@@ -30,7 +30,19 @@ export async function createApp() {
     return allowedOrigins[0];
   };
 
-  app.use("/ops/*", cors({
+    // 🔍 DIAGNOSTIC: trace chaque requête /ops (cookies reçus, payload token, statut)
+  app.use("/ops/*", async (c, next) => {
+    const cookieHeader = c.req.header("cookie") ?? "";
+    const names = cookieHeader.split(";").map((s) => s.trim().split("=")[0]).filter(Boolean);
+    const m = /(?:^|;\s*)token=([^;]*)/.exec(cookieHeader);
+    let payload = "none";
+    if (m) {
+      try { payload = Buffer.from(m[1].split(".")[1], "base64url").toString("utf8"); } catch { payload = "undecodable"; }
+    }
+    await next();
+    console.log(`[OPS] ${c.req.method} ${new URL(c.req.url).pathname} -> ${c.res.status} | cookies=[${names.join(",")}] | token=${payload}`);
+  });
+app.use("/ops/*", cors({
     origin: corsOrigin,
     allowMethods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allowHeaders: ["Content-Type", "Authorization", "X-CSRF-Token"],
