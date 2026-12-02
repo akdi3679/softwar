@@ -1,4 +1,4 @@
-﻿import { Hono } from "hono";
+import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { pool } from "./db/index.js";
 import { authRouter } from "./packages/auth/index.js";
@@ -17,20 +17,33 @@ export async function createApp() {
 
   const app = new Hono();
 
+  const allowedOrigins = [
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    process.env.FRONTEND_URL || "https://platform-frontend.onrender.com"
+  ];
+
+  const corsOrigin = (origin: string) => {
+    if (allowedOrigins.includes(origin) || origin.endsWith('.onrender.com')) {
+      return origin;
+    }
+    return allowedOrigins[0];
+  };
+
   app.use("/ops/*", cors({
-    origin: ["http://localhost:3000", "http://127.0.0.1:3000"],
+    origin: corsOrigin,
     allowMethods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allowHeaders: ["Content-Type", "Authorization", "X-CSRF-Token"],
-    exposeHeaders: ["Content-Length"],
+    exposeHeaders: ["Content-Length", "Set-Cookie"],
     maxAge: 600,
     credentials: true,
   }));
 
   app.use("/v1/*", cors({
-    origin: ["http://localhost:3000", "http://127.0.0.1:3000"],
+    origin: corsOrigin,
     allowMethods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allowHeaders: ["Content-Type", "Authorization", "X-CSRF-Token"],
-    exposeHeaders: ["Content-Length"],
+    exposeHeaders: ["Content-Length", "Set-Cookie"],
     maxAge: 600,
     credentials: true,
   }));
