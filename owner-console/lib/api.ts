@@ -15,18 +15,23 @@ async function refreshAccessToken(): Promise<boolean> {
   isRefreshing = true;
   refreshPromise = (async () => {
     try {
-      // ✅ Appel à NOTRE route locale Next.js, pas au backend directement
       const res = await fetch('/api/auth/refresh', {
         method: 'POST',
         credentials: 'include',
       });
 
       if (res.ok) return true;
-      if (typeof window !== 'undefined') window.location.href = '/login';
+      
+      // Si le refresh échoue, on nettoie et on redirige
+      if (typeof window !== 'undefined') {
+        window.location.href = '/login';
+      }
       return false;
     } catch (err) {
       console.error('Refresh failed:', err);
-      if (typeof window !== 'undefined') window.location.href = '/login';
+      if (typeof window !== 'undefined') {
+        window.location.href = '/login';
+      }
       return false;
     } finally {
       isRefreshing = false;
@@ -47,7 +52,10 @@ async function fetchWithCredentials(url: string, options: RequestInit = {}): Pro
 
   const res = await fetch(url, { ...options, headers, credentials: 'include' });
 
-  if (res.status === 401 && !url.includes('/auth/refresh')) {
+  // 🛡️ CORRECTION CRUCIALE : Ne jamais tenter de refresh sur /auth/login ou /auth/refresh
+  const isAuthEndpoint = url.includes('/auth/login') || url.includes('/auth/refresh');
+  
+  if (res.status === 401 && !isAuthEndpoint) {
     const refreshed = await refreshAccessToken();
     if (refreshed) {
       const newCsrfToken = getCsrfToken();
@@ -64,10 +72,14 @@ async function fetchWithCredentials(url: string, options: RequestInit = {}): Pro
 
 export async function login(email: string, password: string) {
   const res = await fetchWithCredentials(`${API_BASE}/ops/auth/login`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }),
+    method: 'POST', 
+    headers: { 'Content-Type': 'application/json' }, 
+    body: JSON.stringify({ email, password }),
   });
-  if (!res.ok) throw new Error('Login failed');
-  return res.json();
+  
+  // On retourne la réponse telle quelle. Le composant de login gérera le 401 (mauvais mot de passe)
+  // sans déclencher de boucle de refresh.
+  return res;
 }
 
 export async function logout() {
