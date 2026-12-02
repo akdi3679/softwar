@@ -100,3 +100,5 @@ export async function approveRecovery(recoveryId: string) {
   if (!res.ok) throw new Error('Failed to approve recovery');
   return res.json();
 }
+
+// Trigger new deployment
