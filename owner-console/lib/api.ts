@@ -15,12 +15,16 @@ async function refreshAccessToken(): Promise<boolean> {
   isRefreshing = true;
   refreshPromise = (async () => {
     try {
-      const res = await fetch('/api/auth/refresh', {
+      const res = await fetch(`${API_BASE}/ops/auth/refresh`, {
         method: 'POST',
         credentials: 'include',
       });
 
-      if (res.ok) return true;
+      if (res.ok) {
+        await new Promise(resolve => setTimeout(resolve, 100));
+        return true;
+      }
+      
       if (typeof window !== 'undefined') window.location.href = '/login';
       return false;
     } catch (err) {
@@ -64,20 +68,17 @@ async function fetchWithCredentials(url: string, options: RequestInit = {}): Pro
 }
 
 export async function login(email: string, password: string) {
-  // ✅ APPEL AU PROXY LOCAL, plus au backend directement
-  const res = await fetch('/api/auth/login', {
+  const res = await fetch(`${API_BASE}/ops/auth/login`, {
     method: 'POST', 
     headers: { 'Content-Type': 'application/json' }, 
     body: JSON.stringify({ email, password }),
     credentials: 'include',
   });
-  
   return res;
 }
 
 export async function logout() {
-  // ✅ APPEL AU PROXY LOCAL
-  await fetch('/api/auth/logout', { 
+  await fetch(`${API_BASE}/ops/auth/logout`, { 
     method: 'POST',
     credentials: 'include'
   });
@@ -100,5 +101,3 @@ export async function approveRecovery(recoveryId: string) {
   if (!res.ok) throw new Error('Failed to approve recovery');
   return res.json();
 }
-
-// Trigger new deployment
