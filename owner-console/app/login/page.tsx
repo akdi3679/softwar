@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { login } from '../../lib/api';
 
 export default function LoginPage() {
-  const [email, setEmail] = useState('owner@platform.local');
-  const [password, setPassword] = useState('owner-dev-password');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 

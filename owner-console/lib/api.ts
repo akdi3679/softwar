@@ -12,12 +12,12 @@ async function refreshAccessToken(): Promise<boolean> {
   if (refreshPromise) return refreshPromise;
   refreshPromise = (async () => {
     try {
-      console.log("🔄 [api] refresh...");
+      console.log("ðŸ”„ [api] refresh...");
       const res = await fetch(`${API}/auth/refresh`, { method: "POST" });
-      console.log("🔄 [api] refresh status:", res.status);
+      console.log("ðŸ”„ [api] refresh status:", res.status);
       return res.ok;
     } catch (e) {
-      console.error("🔄 [api] refresh error:", e);
+      console.error("ðŸ”„ [api] refresh error:", e);
       return false;
     } finally {
       refreshPromise = null;
@@ -35,7 +35,7 @@ async function apiFetch(path: string, options: RequestInit = {}): Promise<Respon
   }
 
   let res = await fetch(`${API}${path}`, { ...options, headers });
-  console.log(`📡 [api] ${method} ${path} -> ${res.status}`);
+  console.log(`ðŸ“¡ [api] ${method} ${path} -> ${res.status}`);
 
   if (res.status === 401 && !path.startsWith("/auth/")) {
     const ok = await refreshAccessToken();
@@ -46,7 +46,7 @@ async function apiFetch(path: string, options: RequestInit = {}): Promise<Respon
         if (csrf) retryHeaders.set("X-CSRF-Token", csrf);
       }
       res = await fetch(`${API}${path}`, { ...options, headers: retryHeaders });
-      console.log(`🔁 [api] retry ${method} ${path} -> ${res.status}`);
+      console.log(`ðŸ” [api] retry ${method} ${path} -> ${res.status}`);
     } else if (typeof window !== "undefined") {
       window.location.href = "/login";
     }
@@ -62,7 +62,13 @@ export async function login(email: string, password: string) {
   });
 }
 
-export async function logout() { return apiFetch("/auth/logout", { method: "POST" }); }
+export async function logout() {
+  try {
+    await apiFetch("/auth/logout", { method: "POST" });
+  } finally {
+    if (typeof window !== "undefined") window.location.replace("/login");
+  }
+}
 
 export async function fetchSignups() {
   const r = await apiFetch("/signups");
