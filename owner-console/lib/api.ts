@@ -21,17 +21,11 @@ async function refreshAccessToken(): Promise<boolean> {
       });
 
       if (res.ok) return true;
-      
-      // Si le refresh échoue, on nettoie et on redirige
-      if (typeof window !== 'undefined') {
-        window.location.href = '/login';
-      }
+      if (typeof window !== 'undefined') window.location.href = '/login';
       return false;
     } catch (err) {
       console.error('Refresh failed:', err);
-      if (typeof window !== 'undefined') {
-        window.location.href = '/login';
-      }
+      if (typeof window !== 'undefined') window.location.href = '/login';
       return false;
     } finally {
       isRefreshing = false;
@@ -52,7 +46,6 @@ async function fetchWithCredentials(url: string, options: RequestInit = {}): Pro
 
   const res = await fetch(url, { ...options, headers, credentials: 'include' });
 
-  // 🛡️ CORRECTION CRUCIALE : Ne jamais tenter de refresh sur /auth/login ou /auth/refresh
   const isAuthEndpoint = url.includes('/auth/login') || url.includes('/auth/refresh');
   
   if (res.status === 401 && !isAuthEndpoint) {
@@ -71,19 +64,23 @@ async function fetchWithCredentials(url: string, options: RequestInit = {}): Pro
 }
 
 export async function login(email: string, password: string) {
-  const res = await fetchWithCredentials(`${API_BASE}/ops/auth/login`, {
+  // ✅ APPEL AU PROXY LOCAL, plus au backend directement
+  const res = await fetch('/api/auth/login', {
     method: 'POST', 
     headers: { 'Content-Type': 'application/json' }, 
     body: JSON.stringify({ email, password }),
+    credentials: 'include',
   });
   
-  // On retourne la réponse telle quelle. Le composant de login gérera le 401 (mauvais mot de passe)
-  // sans déclencher de boucle de refresh.
   return res;
 }
 
 export async function logout() {
-  await fetchWithCredentials(`${API_BASE}/ops/auth/logout`, { method: 'POST' });
+  // ✅ APPEL AU PROXY LOCAL
+  await fetch('/api/auth/logout', { 
+    method: 'POST',
+    credentials: 'include'
+  });
 }
 
 export async function fetchSignups() {
