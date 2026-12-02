@@ -23,7 +23,7 @@ const requireCsrf: MiddlewareHandler = async (c, next) => {
   await next();
 };
 
-// ✅ VÉRIFICATION STRICTE IP SEULE (User-Agent supprimé car instable)
+// âœ… VÃ‰RIFICATION STRICTE IP SEULE (User-Agent supprimÃ© car instable)
 const requireStaff: MiddlewareHandler = async (c, next) => {
   const token = getCookie(c, "token");
   if (!token) return c.json({ error: "AuthorizationError" }, 401);
@@ -44,7 +44,7 @@ const requireStaff: MiddlewareHandler = async (c, next) => {
     if (session) {
       const clientIp = c.req.header("x-forwarded-for")?.split(",")[0].trim() || "unknown";
 
-      // ✅ Vérification IP uniquement (stable et fiable)
+      // âœ… VÃ©rification IP uniquement (stable et fiable)
       if (session.ipAddress && session.ipAddress !== "unknown" && session.ipAddress !== clientIp) {
         console.error(`[SECURITY] IP mismatch for staff ${staffId}. Expected: ${session.ipAddress}, Got: ${clientIp}`);
         await db.update(staffSessions).set({ isRevoked: true }).where(eq(staffSessions.tokenFamily, session.tokenFamily));
@@ -54,7 +54,7 @@ const requireStaff: MiddlewareHandler = async (c, next) => {
         return c.json({ error: "SecurityViolation", detail: "IP address changed" }, 401);
       }
 
-      // Vérification si la session a été révoquée
+      // VÃ©rification si la session a Ã©tÃ© rÃ©voquÃ©e
       if (session.isRevoked) {
         deleteCookie(c, "token", { path: "/" });
         deleteCookie(c, "refresh_token", { path: "/" });
@@ -99,9 +99,9 @@ opsRouter.post("/auth/login", async (c) => {
     ipAddress: clientIp,
   });
 
-  setCookie(c, "token", accessToken, { path: "/", httpOnly: true, sameSite: "Lax", maxAge: 900 });
-  setCookie(c, "refresh_token", refreshToken, { path: "/", httpOnly: true, sameSite: "Lax", maxAge: 7 * 24 * 60 * 60 });
-  setCookie(c, "csrf_token", csrfToken, { path: "/", httpOnly: false, sameSite: "Lax", maxAge: 7 * 24 * 60 * 60 });
+  setCookie(c, "token", accessToken, { path: "/", httpOnly: true, sameSite: "None", secure: true, maxAge: 900 });
+  setCookie(c, "refresh_token", refreshToken, { path: "/", httpOnly: true, sameSite: "None", secure: true, maxAge: 7 * 24 * 60 * 60 });
+  setCookie(c, "csrf_token", csrfToken, { path: "/", httpOnly: false, sameSite: "None", secure: true, maxAge: 7 * 24 * 60 * 60 });
   
   return c.json({ success: true });
 });
@@ -123,7 +123,7 @@ opsRouter.post("/auth/refresh", async (c) => {
 
   const clientIp = c.req.header("x-forwarded-for")?.split(",")[0].trim() || "unknown";
 
-  // ✅ Vérification IP lors du refresh
+  // âœ… VÃ©rification IP lors du refresh
   if (session.ipAddress && session.ipAddress !== "unknown" && session.ipAddress !== clientIp) {
     console.error(`[SECURITY] IP mismatch on refresh for family ${session.tokenFamily}`);
     await db.update(staffSessions).set({ isRevoked: true }).where(eq(staffSessions.tokenFamily, session.tokenFamily));
@@ -133,7 +133,7 @@ opsRouter.post("/auth/refresh", async (c) => {
     return c.json({ error: "Unauthorized", detail: "IP changed" }, 401);
   }
 
-  // ✅ Détection de réutilisation (rotation security)
+  // âœ… DÃ©tection de rÃ©utilisation (rotation security)
   if (session.reusedAt) {
     console.error(`[SECURITY] Refresh token reuse detected for family ${session.tokenFamily}`);
     await db.update(staffSessions).set({ isRevoked: true }).where(eq(staffSessions.tokenFamily, session.tokenFamily));
@@ -143,10 +143,10 @@ opsRouter.post("/auth/refresh", async (c) => {
     return c.json({ error: "Unauthorized", detail: "Session revoked" }, 401);
   }
 
-  // Marquer le token comme utilisé
+  // Marquer le token comme utilisÃ©
   await db.update(staffSessions).set({ reusedAt: new Date() }).where(eq(staffSessions.id, session.id));
 
-  // Rotation : générer de nouveaux tokens
+  // Rotation : gÃ©nÃ©rer de nouveaux tokens
   const newRefreshToken = randomBytes(32).toString("base64url");
   const newCsrfToken = randomBytes(32).toString("base64url");
   const newExpiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
@@ -163,9 +163,9 @@ opsRouter.post("/auth/refresh", async (c) => {
 
   const newAccessToken = await signSessionJWT({ staffId: session.staffId, role: "staff", sessionId: randomUUID() });
 
-  setCookie(c, "token", newAccessToken, { path: "/", httpOnly: true, sameSite: "Lax", maxAge: 900 });
-  setCookie(c, "refresh_token", newRefreshToken, { path: "/", httpOnly: true, sameSite: "Lax", maxAge: 7 * 24 * 60 * 60 });
-  setCookie(c, "csrf_token", newCsrfToken, { path: "/", httpOnly: false, sameSite: "Lax", maxAge: 7 * 24 * 60 * 60 });
+  setCookie(c, "token", newAccessToken, { path: "/", httpOnly: true, sameSite: "None", secure: true, maxAge: 900 });
+  setCookie(c, "refresh_token", newRefreshToken, { path: "/", httpOnly: true, sameSite: "None", secure: true, maxAge: 7 * 24 * 60 * 60 });
+  setCookie(c, "csrf_token", newCsrfToken, { path: "/", httpOnly: false, sameSite: "None", secure: true, maxAge: 7 * 24 * 60 * 60 });
 
   return c.json({ success: true });
 });
@@ -216,14 +216,14 @@ export async function cleanupRevokedTokens(): Promise<void> {
   const result = await db.delete(staffSessions)
     .where(and(eq(staffSessions.isRevoked, true), lt(staffSessions.expiresAt, thirtyDaysAgo)))
     .returning({ id: staffSessions.id });
-  if (result.length > 0) console.log(`[CLEANUP] Supprimé ${result.length} tokens révoqués expirés`);
+  if (result.length > 0) console.log(`[CLEANUP] SupprimÃ© ${result.length} tokens rÃ©voquÃ©s expirÃ©s`);
 }
 
 export async function cleanupExpiredTokens(): Promise<void> {
   const result = await db.delete(staffSessions)
     .where(lt(staffSessions.expiresAt, new Date()))
     .returning({ id: staffSessions.id });
-  if (result.length > 0) console.log(`[CLEANUP] Supprimé ${result.length} tokens expirés`);
+  if (result.length > 0) console.log(`[CLEANUP] SupprimÃ© ${result.length} tokens expirÃ©s`);
 }
 
 export async function seedStaffIfEmpty(): Promise<void> {
