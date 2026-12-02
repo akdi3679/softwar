@@ -23,7 +23,7 @@ const requireCsrf: MiddlewareHandler = async (c, next) => {
   await next();
 };
 
-// âœ… VÃ‰RIFICATION STRICTE IP SEULE (User-Agent supprimÃ© car instable)
+// Ã¢Å“â€¦ VÃƒâ€°RIFICATION STRICTE IP SEULE (User-Agent supprimÃƒÂ© car instable)
 const requireStaff: MiddlewareHandler = async (c, next) => {
   const token = getCookie(c, "token");
   if (!token) return c.json({ error: "AuthorizationError" }, 401);
@@ -44,7 +44,7 @@ const requireStaff: MiddlewareHandler = async (c, next) => {
     if (session) {
       const clientIp = c.req.header("x-forwarded-for")?.split(",")[0].trim() || "unknown";
 
-      // âœ… VÃ©rification IP uniquement (stable et fiable)
+      // Ã¢Å“â€¦ VÃƒÂ©rification IP uniquement (stable et fiable)
       if (session.ipAddress && session.ipAddress !== "unknown" && session.ipAddress !== clientIp) {
         console.error(`[SECURITY] IP mismatch for staff ${staffId}. Expected: ${session.ipAddress}, Got: ${clientIp}`);
         await db.update(staffSessions).set({ isRevoked: true }).where(eq(staffSessions.tokenFamily, session.tokenFamily));
@@ -54,7 +54,7 @@ const requireStaff: MiddlewareHandler = async (c, next) => {
         return c.json({ error: "SecurityViolation", detail: "IP address changed" }, 401);
       }
 
-      // VÃ©rification si la session a Ã©tÃ© rÃ©voquÃ©e
+      // VÃƒÂ©rification si la session a ÃƒÂ©tÃƒÂ© rÃƒÂ©voquÃƒÂ©e
       if (session.isRevoked) {
         deleteCookie(c, "token", { path: "/" });
         deleteCookie(c, "refresh_token", { path: "/" });
@@ -99,9 +99,9 @@ opsRouter.post("/auth/login", async (c) => {
     ipAddress: clientIp,
   });
 
-  setCookie(c, "token", accessToken, { path: "/", httpOnly: true, sameSite: "None", secure: true, maxAge: 900 });
-  setCookie(c, "refresh_token", refreshToken, { path: "/", httpOnly: true, sameSite: "None", secure: true, maxAge: 7 * 24 * 60 * 60 });
-  setCookie(c, "csrf_token", csrfToken, { path: "/", httpOnly: false, sameSite: "None", secure: true, maxAge: 7 * 24 * 60 * 60 });
+  setCookie(c, "token", accessToken, { path: "/", httpOnly: true, sameSite: "None", secure: true, maxAge: 900 , domain: ".onrender.com"});
+  setCookie(c, "refresh_token", refreshToken, { path: "/", httpOnly: true, sameSite: "None", secure: true, maxAge: 7 * 24 * 60 * 60 , domain: ".onrender.com"});
+  setCookie(c, "csrf_token", csrfToken, { path: "/", httpOnly: false, sameSite: "None", secure: true, maxAge: 7 * 24 * 60 * 60 , domain: ".onrender.com"});
   
   return c.json({ success: true });
 });
@@ -123,7 +123,7 @@ opsRouter.post("/auth/refresh", async (c) => {
 
   const clientIp = c.req.header("x-forwarded-for")?.split(",")[0].trim() || "unknown";
 
-  // âœ… VÃ©rification IP lors du refresh
+  // Ã¢Å“â€¦ VÃƒÂ©rification IP lors du refresh
   if (session.ipAddress && session.ipAddress !== "unknown" && session.ipAddress !== clientIp) {
     console.error(`[SECURITY] IP mismatch on refresh for family ${session.tokenFamily}`);
     await db.update(staffSessions).set({ isRevoked: true }).where(eq(staffSessions.tokenFamily, session.tokenFamily));
@@ -133,7 +133,7 @@ opsRouter.post("/auth/refresh", async (c) => {
     return c.json({ error: "Unauthorized", detail: "IP changed" }, 401);
   }
 
-  // âœ… DÃ©tection de rÃ©utilisation (rotation security)
+  // Ã¢Å“â€¦ DÃƒÂ©tection de rÃƒÂ©utilisation (rotation security)
   if (session.reusedAt) {
     console.error(`[SECURITY] Refresh token reuse detected for family ${session.tokenFamily}`);
     await db.update(staffSessions).set({ isRevoked: true }).where(eq(staffSessions.tokenFamily, session.tokenFamily));
@@ -143,10 +143,10 @@ opsRouter.post("/auth/refresh", async (c) => {
     return c.json({ error: "Unauthorized", detail: "Session revoked" }, 401);
   }
 
-  // Marquer le token comme utilisÃ©
+  // Marquer le token comme utilisÃƒÂ©
   await db.update(staffSessions).set({ reusedAt: new Date() }).where(eq(staffSessions.id, session.id));
 
-  // Rotation : gÃ©nÃ©rer de nouveaux tokens
+  // Rotation : gÃƒÂ©nÃƒÂ©rer de nouveaux tokens
   const newRefreshToken = randomBytes(32).toString("base64url");
   const newCsrfToken = randomBytes(32).toString("base64url");
   const newExpiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
@@ -163,9 +163,9 @@ opsRouter.post("/auth/refresh", async (c) => {
 
   const newAccessToken = await signSessionJWT({ staffId: session.staffId, role: "staff", sessionId: randomUUID() });
 
-  setCookie(c, "token", newAccessToken, { path: "/", httpOnly: true, sameSite: "None", secure: true, maxAge: 900 });
-  setCookie(c, "refresh_token", newRefreshToken, { path: "/", httpOnly: true, sameSite: "None", secure: true, maxAge: 7 * 24 * 60 * 60 });
-  setCookie(c, "csrf_token", newCsrfToken, { path: "/", httpOnly: false, sameSite: "None", secure: true, maxAge: 7 * 24 * 60 * 60 });
+  setCookie(c, "token", newAccessToken, { path: "/", httpOnly: true, sameSite: "None", secure: true, maxAge: 900 , domain: ".onrender.com"});
+  setCookie(c, "refresh_token", newRefreshToken, { path: "/", httpOnly: true, sameSite: "None", secure: true, maxAge: 7 * 24 * 60 * 60 , domain: ".onrender.com"});
+  setCookie(c, "csrf_token", newCsrfToken, { path: "/", httpOnly: false, sameSite: "None", secure: true, maxAge: 7 * 24 * 60 * 60 , domain: ".onrender.com"});
 
   return c.json({ success: true });
 });
@@ -216,14 +216,14 @@ export async function cleanupRevokedTokens(): Promise<void> {
   const result = await db.delete(staffSessions)
     .where(and(eq(staffSessions.isRevoked, true), lt(staffSessions.expiresAt, thirtyDaysAgo)))
     .returning({ id: staffSessions.id });
-  if (result.length > 0) console.log(`[CLEANUP] SupprimÃ© ${result.length} tokens rÃ©voquÃ©s expirÃ©s`);
+  if (result.length > 0) console.log(`[CLEANUP] SupprimÃƒÂ© ${result.length} tokens rÃƒÂ©voquÃƒÂ©s expirÃƒÂ©s`);
 }
 
 export async function cleanupExpiredTokens(): Promise<void> {
   const result = await db.delete(staffSessions)
     .where(lt(staffSessions.expiresAt, new Date()))
     .returning({ id: staffSessions.id });
-  if (result.length > 0) console.log(`[CLEANUP] SupprimÃ© ${result.length} tokens expirÃ©s`);
+  if (result.length > 0) console.log(`[CLEANUP] SupprimÃƒÂ© ${result.length} tokens expirÃƒÂ©s`);
 }
 
 export async function seedStaffIfEmpty(): Promise<void> {
