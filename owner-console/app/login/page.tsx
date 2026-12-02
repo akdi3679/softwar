@@ -1,54 +1,57 @@
-﻿'use client';
+'use client';
 
 import { useState } from 'react';
 import { login } from '../../lib/api';
 
 export default function LoginPage() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState('owner@platform.local');
+  const [password, setPassword] = useState('owner-dev-password');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError('');
+    if (loading) return;
     setLoading(true);
+    setError('');
+    console.log('🔵 [login] tentative...');
     try {
-      await login(email, password);
-      window.location.href = '/signups';
+      const res = await login(email, password);
+      console.log('🟢 [login] statut:', res.status);
+      if (res.ok) {
+        console.log('✅ [login] succès, redirection /signups');
+        window.location.replace('/signups');
+      } else {
+        const data = await res.json().catch(() => ({}));
+        console.error('❌ [login] échec:', data);
+        setError(data.error || 'Identifiants invalides');
+      }
     } catch (err) {
-      setError('Invalid credentials');
+      console.error('💥 [login] exception:', err);
+      setError('Erreur inattendue');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100">
-      <div className="max-w-md w-full space-y-8 p-8 bg-white rounded-lg shadow">
-        <div>
-          <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">Owner Console</h2>
-          <p className="mt-2 text-center text-sm text-gray-600">Please sign in to continue</p>
-        </div>
+    <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4">
+      <div className="max-w-md w-full space-y-8">
+        <h2 className="text-center text-3xl font-extrabold text-gray-900">Owner Console</h2>
         <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
-          {error && (
-            <div className="rounded-md bg-red-50 p-4">
-              <p className="text-sm text-red-700">{error}</p>
-            </div>
-          )}
           <div className="rounded-md shadow-sm -space-y-px">
-            <div>
-              <input type="email" required className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-t-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm" placeholder="Email address" value={email} onChange={(e) => setEmail(e.target.value)} />
-            </div>
-            <div>
-              <input type="password" required className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-b-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} />
-            </div>
+            <input id="email" type="email" autoComplete="email" required placeholder="Email"
+              className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 rounded-t-md sm:text-sm"
+              value={email} onChange={(e) => setEmail(e.target.value)} disabled={loading} />
+            <input id="password" type="password" autoComplete="current-password" required placeholder="Mot de passe"
+              className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 rounded-b-md sm:text-sm"
+              value={password} onChange={(e) => setPassword(e.target.value)} disabled={loading} />
           </div>
-          <div>
-            <button type="submit" disabled={loading} className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:opacity-50">
-              {loading ? 'Signing in...' : 'Sign in'}
-            </button>
-          </div>
+          {error && <div className="rounded-md bg-red-50 p-4 text-sm text-red-800">{error}</div>}
+          <button type="submit" disabled={loading}
+            className={`w-full py-2 px-4 text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 ${loading ? 'opacity-50 cursor-not-allowed' : ''}`}>
+            {loading ? 'Connexion...' : 'Se connecter'}
+          </button>
         </form>
       </div>
     </div>

@@ -1,103 +1,83 @@
-﻿const API_BASE = process.env.NEXT_PUBLIC_API_BASE || 'http://localhost:8787';
+const API = "/api/ops";
 
-let isRefreshing = false;
 let refreshPromise: Promise<boolean> | null = null;
 
 function getCsrfToken(): string | null {
-  if (typeof document === 'undefined') return null;
+  if (typeof document === "undefined") return null;
   const m = document.cookie.match(/(?:^|;\s*)csrf_token=([^;]*)/);
   return m ? decodeURIComponent(m[1]) : null;
 }
 
 async function refreshAccessToken(): Promise<boolean> {
-  if (isRefreshing && refreshPromise) return refreshPromise;
-
-  isRefreshing = true;
+  if (refreshPromise) return refreshPromise;
   refreshPromise = (async () => {
     try {
-      const res = await fetch(`${API_BASE}/ops/auth/refresh`, {
-        method: 'POST',
-        credentials: 'include',
-      });
-
-      if (res.ok) {
-        await new Promise(resolve => setTimeout(resolve, 100));
-        return true;
-      }
-      
-      if (typeof window !== 'undefined') window.location.href = '/login';
-      return false;
-    } catch (err) {
-      console.error('Refresh failed:', err);
-      if (typeof window !== 'undefined') window.location.href = '/login';
+      console.log("🔄 [api] refresh...");
+      const res = await fetch(`${API}/auth/refresh`, { method: "POST" });
+      console.log("🔄 [api] refresh status:", res.status);
+      return res.ok;
+    } catch (e) {
+      console.error("🔄 [api] refresh error:", e);
       return false;
     } finally {
-      isRefreshing = false;
       refreshPromise = null;
     }
   })();
-
   return refreshPromise;
 }
 
-async function fetchWithCredentials(url: string, options: RequestInit = {}): Promise<Response> {
-  const csrfToken = getCsrfToken();
+async function apiFetch(path: string, options: RequestInit = {}): Promise<Response> {
+  const method = (options.method || "GET").toUpperCase();
   const headers = new Headers(options.headers);
-
-  if (csrfToken && options.method && ['POST', 'PUT', 'DELETE', 'PATCH'].includes(options.method.toUpperCase())) {
-    headers.set('X-CSRF-Token', csrfToken);
+  if (["POST", "PUT", "DELETE", "PATCH"].includes(method)) {
+    const csrf = getCsrfToken();
+    if (csrf) headers.set("X-CSRF-Token", csrf);
   }
 
-  const res = await fetch(url, { ...options, headers, credentials: 'include' });
+  let res = await fetch(`${API}${path}`, { ...options, headers });
+  console.log(`📡 [api] ${method} ${path} -> ${res.status}`);
 
-  const isAuthEndpoint = url.includes('/auth/login') || url.includes('/auth/refresh');
-  
-  if (res.status === 401 && !isAuthEndpoint) {
-    const refreshed = await refreshAccessToken();
-    if (refreshed) {
-      const newCsrfToken = getCsrfToken();
+  if (res.status === 401 && !path.startsWith("/auth/")) {
+    const ok = await refreshAccessToken();
+    if (ok) {
       const retryHeaders = new Headers(options.headers);
-      if (newCsrfToken && options.method && ['POST', 'PUT', 'DELETE', 'PATCH'].includes(options.method.toUpperCase())) {
-        retryHeaders.set('X-CSRF-Token', newCsrfToken);
+      if (["POST", "PUT", "DELETE", "PATCH"].includes(method)) {
+        const csrf = getCsrfToken();
+        if (csrf) retryHeaders.set("X-CSRF-Token", csrf);
       }
-      return fetch(url, { ...options, headers: retryHeaders, credentials: 'include' });
+      res = await fetch(`${API}${path}`, { ...options, headers: retryHeaders });
+      console.log(`🔁 [api] retry ${method} ${path} -> ${res.status}`);
+    } else if (typeof window !== "undefined") {
+      window.location.href = "/login";
     }
   }
-
   return res;
 }
 
 export async function login(email: string, password: string) {
-  const res = await fetch(`${API_BASE}/ops/auth/login`, {
-    method: 'POST', 
-    headers: { 'Content-Type': 'application/json' }, 
+  return apiFetch("/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email, password }),
-    credentials: 'include',
   });
-  return res;
 }
 
-export async function logout() {
-  await fetch(`${API_BASE}/ops/auth/logout`, { 
-    method: 'POST',
-    credentials: 'include'
-  });
-}
+export async function logout() { return apiFetch("/auth/logout", { method: "POST" }); }
 
 export async function fetchSignups() {
-  const res = await fetchWithCredentials(`${API_BASE}/ops/signups`);
-  if (!res.ok) throw new Error('Failed to fetch signups');
-  return res.json();
+  const r = await apiFetch("/signups");
+  if (!r.ok) throw new Error("Failed to fetch signups");
+  return r.json();
 }
 
 export async function fetchPendingRecoveries() {
-  const res = await fetchWithCredentials(`${API_BASE}/ops/recovery/pending`);
-  if (!res.ok) throw new Error('Failed to fetch recoveries');
-  return res.json();
+  const r = await apiFetch("/recovery/pending");
+  if (!r.ok) throw new Error("Failed to fetch recoveries");
+  return r.json();
 }
 
-export async function approveRecovery(recoveryId: string) {
-  const res = await fetchWithCredentials(`${API_BASE}/ops/recovery/${recoveryId}/approve`, { method: 'POST' });
-  if (!res.ok) throw new Error('Failed to approve recovery');
-  return res.json();
+export async function approveRecovery(id: string) {
+  const r = await apiFetch(`/recovery/${id}/approve`, { method: "POST" });
+  if (!r.ok) throw new Error("Failed to approve recovery");
+  return r.json();
 }
